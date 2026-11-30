@@ -30,6 +30,8 @@
     var VALIDATE_URL = "/api/component3/validate-weekly-record";
     var USER_ANALYSIS_URL = "/api/component3/student/analyze";
     var USER_RECORDS_KEY = "component3.userWeeklyRecords.v1";
+    var RECOMMENDATION_TRACKING_KEY =
+        "component3.recommendationTracking.v1";
     var activeUserParticipant = null;
     var userCharts = [];
 
@@ -179,6 +181,12 @@
     var userRecommendations =
         document.getElementById("userRecommendations");
 
+    var recommendationUsefulnessSummary =
+        document.getElementById("recommendationUsefulnessSummary");
+
+    var recommendationBehaviorSummary =
+        document.getElementById("recommendationBehaviorSummary");
+
     var nextWeekCheckinButton =
         document.getElementById("nextWeekCheckinButton");
 
@@ -228,6 +236,325 @@
 
         return match ? Number(match[0]) : 0;
 
+    }
+
+    function readRecommendationTracking() {
+        var stored =
+            window.localStorage.getItem(RECOMMENDATION_TRACKING_KEY);
+        if (stored === null) {
+            return [];
+        }
+        var tracking = JSON.parse(stored);
+        if (
+            !Array.isArray(tracking) ||
+            tracking.some(function (event) {
+                return !event ||
+                    typeof event !== "object" ||
+                    typeof event.tracking_event_id !== "string" ||
+                    typeof event.user_code !== "string" ||
+                    !event.recommendation_shown ||
+                    typeof event.recommendation_shown !== "object";
+            })
+        ) {
+            throw new Error("Saved recommendation tracking has an invalid format.");
+        }
+        return tracking;
+    }
+
+
+    function writeRecommendationTracking(tracking) {
+        window.localStorage.setItem(
+            RECOMMENDATION_TRACKING_KEY,
+            JSON.stringify(tracking)
+        );
+    }
+
+
+    function recordShownRecommendations(userCode, latest, recommendations) {
+        var tracking = readRecommendationTracking();
+        var shownAt = new Date();
+        var localDate = [
+            shownAt.getFullYear(),
+            String(shownAt.getMonth() + 1).padStart(2, "0"),
+            String(shownAt.getDate()).padStart(2, "0")
+        ].join("-");
+        var shownWeek = latest.study_week;
+        var indicators = {
+            ai_study_share: latest.ai_study_share,
+            independent_study_share: latest.independent_study_share,
+            ai_study_hours: latest.ai_study_hours,
+            independent_study_hours: latest.independent_study_hours,
+            prompt_frequency: latest.prompt_frequency,
+            prompt_detail: latest.prompt_detail,
+            workload_pressure: latest.workload_pressure
+        };
+        recommendations.forEach(function (recommendation) {
+            var trackingId = [
+                userCode,
+                shownWeek,
+                recommendation.recommendation_id
+            ].join("|");
+            if (tracking.some(function (event) {
+                return event.tracking_event_id === trackingId;
+            })) {
+                return;
+            }
+            tracking.push({
+                tracking_event_id: trackingId,
+                recommendation_id: recommendation.recommendation_id,
+                user_code: userCode,
+                shown_date: localDate,
+                shown_at: shownAt.toISOString(),
+                shown_week: shownWeek,
+                trigger_indicators: indicators,
+                recommendation_shown: {
+                    category: recommendation.category,
+                    text: recommendation.recommendation_text ||
+                        recommendation.guidance,
+                    trigger_condition: recommendation.trigger_condition,
+                    reason: recommendation.reason,
+                    source_id: recommendation.source_id,
+                    priority: recommendation.priority,
+                    applicable_user_pattern:
+                        recommendation.applicable_user_pattern
+                },
+                helpfulness_rating: null,
+                optional_feedback: "",
+                follow_up: null
+            });
+        });
+        writeRecommendationTracking(tracking);
+        return tracking;
+    }
+
+
+    function indicatorValue(record, key) {
+        var total = Number(record.ai_study_hours) +
+            Number(record.independent_study_hours);
+        if (key === "ai_study_share") {
+            return total > 0
+                ? Number(record.ai_study_hours) / total * 100
+                : null;
+        }
+        if (key === "independent_study_share") {
+            return total > 0
+                ? Number(record.independent_study_hours) / total * 100
+                : null;
+        }
+        if (key === "prompt_frequency") {
+            return Number(record.prompt_count);
+        }
+        if (key === "prompt_detail") {
+            return record.prompt_detail === null ||
+                record.prompt_detail === undefined ||
+                record.prompt_detail === ""
+                ? null
+                : Number(record.prompt_detail);
+        }
+        if (key === "workload_pressure") {
+            return record.workload_pressure || null;
+        }
+        return null;
+    }
+
+
+    function followUpIndicators(event) {
+        var category = event.recommendation_shown.category;
+        if (category === "high_prompt_frequency") {
+            return ["prompt_frequency"];
+        }
+        if (category === "very_low_prompt_detail") {
+            return ["prompt_detail"];
+        }
+        if (category === "increasing_independent_study") {
+            return ["independent_study_share"];
+        }
+        if (category === "stable_balanced_study_behaviour") {
+            return ["ai_study_share", "independent_study_share"];
+        }
+        return ["ai_study_share"];
+    }
+
+
+    function describeIndicatorChange(key, before, after, week) {
+        if (
+            typeof before !== "number" ||
+            typeof after !== "number" ||
+            !Number.isFinite(before) ||
+            !Number.isFinite(after)
+        ) {
+            return null;
+        }
+        var delta = after - before;
+        var direction = delta > 0
+            ? "increased"
+            : delta < 0
+                ? "decreased"
+                : "was unchanged";
+        var label = key === "prompt_frequency"
+            ? "Prompt frequency"
+            : key === "prompt_detail"
+                ? "Prompt detail rating"
+                : key === "independent_study_share"
+                    ? "Independent Study Share"
+                    : "AI-assisted study share";
+        var magnitude = Math.abs(delta).toFixed(1);
+        var unit = key.indexOf("_share") !== -1
+            ? " percentage points"
+            : key === "prompt_frequency"
+                ? " prompts"
+                : " rating points";
+        return label + " " + direction + " by " + magnitude + unit +
+            " in " + week + " after the previous observation.";
+    }
+
+
+    function reconcileRecommendationFollowUps(userRecords, tracking) {
+        var changed = false;
+        tracking.forEach(function (event) {
+            var followUpRecord = userRecords
+                .filter(function (record) {
+                    return String(record.participant_reference) ===
+                            event.user_code &&
+                        weekNumber(record) > weekNumber({
+                            study_week: event.shown_week
+                        });
+                })
+                .sort(function (left, right) {
+                    return weekNumber(left) - weekNumber(right);
+                })[0];
+            if (!followUpRecord) {
+                return;
+            }
+            var keys = followUpIndicators(event);
+            var changes = keys.map(function (key) {
+                var before = event.trigger_indicators[key];
+                var after = indicatorValue(followUpRecord, key);
+                return describeIndicatorChange(
+                    key,
+                    before,
+                    after,
+                    followUpRecord.study_week
+                );
+            }).filter(Boolean);
+            var followUp = {
+                week: followUpRecord.study_week,
+                measures: keys.reduce(function (result, key) {
+                    result[key] = indicatorValue(followUpRecord, key);
+                    return result;
+                }, {}),
+                observed_changes: changes
+            };
+            if (JSON.stringify(event.follow_up) !== JSON.stringify(followUp)) {
+                event.follow_up = followUp;
+                changed = true;
+            }
+        });
+        if (changed) {
+            writeRecommendationTracking(tracking);
+        }
+        return tracking;
+    }
+
+
+    function renderRecommendationTrackingSummary(tracking) {
+        if (
+            !recommendationUsefulnessSummary ||
+            !recommendationBehaviorSummary
+        ) {
+            return;
+        }
+        recommendationUsefulnessSummary.replaceChildren();
+        recommendationBehaviorSummary.replaceChildren();
+        var rated = tracking.filter(function (event) {
+            return event.helpfulness_rating !== null &&
+                event.helpfulness_rating !== undefined;
+        }).length;
+        var ratedHelpful = tracking.filter(function (event) {
+            return Number(event.helpfulness_rating) >= 4;
+        }).length;
+        var observed = tracking.filter(function (event) {
+            return event.follow_up &&
+                event.follow_up.observed_changes.length > 0;
+        });
+        var awaitingFollowUp = tracking.filter(function (event) {
+            return !event.follow_up;
+        }).length;
+        var noComparableMeasures = tracking.filter(function (event) {
+            return event.follow_up &&
+                event.follow_up.observed_changes.length === 0;
+        }).length;
+        [
+            ["Recommendations shown", tracking.length],
+            ["Helpfulness ratings received", rated],
+            ["Rated helpful (4-5)", ratedHelpful]
+        ].forEach(function (item) {
+            var card = document.createElement("div");
+            card.className = "c3-user-analysis__metric";
+            appendText(card, "dt", "", item[0]);
+            appendText(card, "dd", "", String(item[1]));
+            recommendationUsefulnessSummary.appendChild(card);
+        });
+        [
+            ["With observed follow-up change", observed.length],
+            ["Awaiting next available check-in", awaitingFollowUp],
+            ["Follow-up without comparable measure", noComparableMeasures]
+        ].forEach(function (item) {
+            var card = document.createElement("div");
+            card.className = "c3-user-analysis__metric";
+            appendText(card, "dt", "", item[0]);
+            appendText(card, "dd", "", String(item[1]));
+            recommendationBehaviorSummary.appendChild(card);
+        });
+        var changes = document.createElement("ul");
+        changes.className = "c3-recommendation-tracking__changes";
+        observed.forEach(function (event) {
+            event.follow_up.observed_changes.forEach(function (change) {
+                var item = document.createElement("li");
+                item.textContent = event.recommendation_id + " — " + change;
+                changes.appendChild(item);
+            });
+        });
+        if (changes.childElementCount) {
+            recommendationBehaviorSummary.appendChild(changes);
+        } else {
+            appendText(
+                recommendationBehaviorSummary,
+                "p",
+                "c3-data-note",
+                "No comparable post-recommendation change is available yet. This is descriptive follow-up, not evidence that a recommendation caused a change."
+            );
+        }
+        appendText(
+            recommendationBehaviorSummary,
+            "p",
+            "c3-data-note",
+            "Observed changes are descriptive only; they do not show that a recommendation caused a change."
+        );
+    }
+
+
+    function saveRecommendationFeedback(trackingId, rating, feedback) {
+        if (
+            rating !== null &&
+            (!Number.isInteger(rating) || rating < 1 || rating > 5)
+        ) {
+            throw new Error("Helpfulness rating must be an integer from 1 to 5.");
+        }
+        if (typeof feedback !== "string" || feedback.length > 500) {
+            throw new Error("Feedback must be text no longer than 500 characters.");
+        }
+        var tracking = readRecommendationTracking();
+        var event = tracking.find(function (item) {
+            return item.tracking_event_id === trackingId;
+        });
+        if (!event) {
+            throw new Error("The shown recommendation was not found.");
+        }
+        event.helpfulness_rating = rating;
+        event.optional_feedback = feedback;
+        writeRecommendationTracking(tracking);
+        renderRecommendationTrackingSummary(tracking);
     }
 
 
@@ -455,7 +782,7 @@
     }
 
 
-    function renderPersonalAnalysis(payload) {
+    function renderPersonalAnalysis(payload, userCode, userRecords) {
         var profile = payload.profile || {};
         var latest = profile.latest;
         if (!latest) {
@@ -647,6 +974,27 @@
         if (userRecommendations) {
             userRecommendations.replaceChildren();
             var recommendations = payload.recommendations || [];
+            var tracking;
+            try {
+                tracking = recordShownRecommendations(
+                    userCode,
+                    latest,
+                    recommendations
+                );
+            } catch (error) {
+                tracking = [];
+                appendText(
+                    userRecommendations,
+                    "p",
+                    "is-error",
+                    "Recommendation display tracking could not be saved in this browser."
+                );
+                console.error("Could not save recommendation display event:", error);
+            }
+            if (tracking.length) {
+                reconcileRecommendationFollowUps(userRecords, tracking);
+                renderRecommendationTrackingSummary(tracking);
+            }
             if (recommendations.length === 0) {
                 appendText(
                     userRecommendations,
@@ -690,7 +1038,15 @@
                         citation.rel = "noopener noreferrer";
                         citation.textContent =
                             recommendation.source_id + ": " + source.citation;
-                        card.appendChild(citation);
+                        card.appendChild(citation                        );
+                        appendText(
+                            card,
+                            "small",
+                            "c3-student-recommendation__pattern",
+                            "Shown in " + latest.study_week +
+                                " · Tracking ID: " +
+                                recommendation.recommendation_id
+                        );
                         appendText(
                             card,
                             "small",
@@ -703,6 +1059,100 @@
                             "c3-student-recommendation__evidence",
                             source.applicability_note
                         );
+                    }
+                    var trackingEvent = tracking.find(function (event) {
+                        return event.user_code === userCode &&
+                            event.shown_week === latest.study_week &&
+                            event.recommendation_id ===
+                                recommendation.recommendation_id;
+                    });
+                    if (trackingEvent) {
+                        var feedbackForm = document.createElement("form");
+                        feedbackForm.className =
+                            "c3-recommendation-feedback";
+                        var feedbackLabel = document.createElement("label");
+                        feedbackLabel.textContent =
+                            "How useful was this suggestion? (optional)";
+                        var ratingSelect = document.createElement("select");
+                        ratingSelect.className = "form-select";
+                        ratingSelect.setAttribute(
+                            "aria-label",
+                            "Recommendation helpfulness rating from 1 to 5"
+                        );
+                        var emptyOption = document.createElement("option");
+                        emptyOption.value = "";
+                        emptyOption.textContent = "No rating";
+                        ratingSelect.appendChild(emptyOption);
+                        ["1", "2", "3", "4", "5"].forEach(function (value) {
+                            var option = document.createElement("option");
+                            option.value = value;
+                            option.textContent = value;
+                            option.selected = String(
+                                trackingEvent.helpfulness_rating
+                            ) === value;
+                            ratingSelect.appendChild(option);
+                        });
+                        feedbackLabel.appendChild(ratingSelect);
+                        feedbackForm.appendChild(feedbackLabel);
+                        var feedbackText = document.createElement("textarea");
+                        feedbackText.className = "form-input";
+                        feedbackText.maxLength = 500;
+                        feedbackText.rows = 2;
+                        feedbackText.placeholder =
+                            "Optional feedback (up to 500 characters)";
+                        feedbackText.setAttribute(
+                            "aria-label",
+                            "Optional feedback about this recommendation"
+                        );
+                        feedbackText.value =
+                            trackingEvent.optional_feedback || "";
+                        feedbackForm.appendChild(feedbackText);
+                        var feedbackButton =
+                            document.createElement("button");
+                        feedbackButton.type = "submit";
+                        feedbackButton.className = "btn btn--outline";
+                        feedbackButton.textContent = "Save feedback";
+                        feedbackForm.appendChild(feedbackButton);
+                        feedbackForm.addEventListener(
+                            "submit",
+                            function (event) {
+                                event.preventDefault();
+                                var ratingValue = ratingSelect.value;
+                                var comment = feedbackText.value.trim();
+                                if (!ratingValue && !comment) {
+                                    appendText(
+                                        feedbackForm,
+                                        "small",
+                                        "is-error",
+                                        "Choose a rating or enter optional feedback before saving."
+                                    );
+                                    return;
+                                }
+                                try {
+                                    saveRecommendationFeedback(
+                                        trackingEvent.tracking_event_id,
+                                        ratingValue
+                                            ? Number(ratingValue)
+                                            : null,
+                                        comment
+                                    );
+                                    feedbackButton.textContent =
+                                        "Feedback saved";
+                                } catch (error) {
+                                    appendText(
+                                        feedbackForm,
+                                        "small",
+                                        "is-error",
+                                        "Feedback could not be saved in this browser."
+                                    );
+                                    console.error(
+                                        "Could not save recommendation feedback:",
+                                        error
+                                    );
+                                }
+                            }
+                        );
+                        card.appendChild(feedbackForm);
                     }
                     userRecommendations.appendChild(card);
                 });
@@ -738,7 +1188,13 @@
                     return data;
                 });
             })
-            .then(renderPersonalAnalysis)
+            .then(function (payload) {
+                renderPersonalAnalysis(
+                    payload,
+                    participantCode,
+                    participantRecords
+                );
+            })
             .catch(function (error) {
                 userCurrentPattern.textContent =
                     "Your check-in is saved locally, but personal analysis could not be loaded: " +
@@ -2129,14 +2585,28 @@
     if (clearUserDataBtn) {
         clearUserDataBtn.addEventListener("click", function () {
             if (!window.confirm(
-                "Clear all weekly records entered in this browser? Imported-dataset charts will not be affected."
+                "Clear all weekly records and recommendation tracking entered in this browser? Imported-dataset charts will not be affected."
             )) {
                 return;
             }
 
             try {
                 window.localStorage.removeItem(USER_RECORDS_KEY);
+                window.localStorage.removeItem(RECOMMENDATION_TRACKING_KEY);
                 renderUserDashboard();
+                if (
+                    recommendationUsefulnessSummary &&
+                    recommendationBehaviorSummary
+                ) {
+                    recommendationUsefulnessSummary.replaceChildren();
+                    recommendationBehaviorSummary.replaceChildren();
+                    appendText(
+                        recommendationUsefulnessSummary,
+                        "p",
+                        "c3-data-note",
+                        "Recommendation tracking will begin when a recommendation is shown."
+                    );
+                }
                 if (form) {
                     form.reset();
                     clearAllErrors();

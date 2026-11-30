@@ -277,6 +277,44 @@
     overflow-wrap: anywhere;
 }
 
+.c3-recommendation-feedback {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 0.8rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #eaecf0;
+}
+
+.c3-recommendation-feedback label {
+    display: grid;
+    gap: 0.35rem;
+    color: #475467;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.c3-recommendation-feedback select {
+    max-width: 10rem;
+}
+
+.c3-recommendation-feedback textarea {
+    min-height: 4rem;
+    resize: vertical;
+}
+
+.c3-recommendation-feedback .btn {
+    justify-self: start;
+}
+
+.c3-recommendation-tracking__changes {
+    grid-column: 1 / -1;
+    margin: 0.5rem 0;
+    padding-left: 1.25rem;
+    color: #475467;
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
 .c3-student-next-step {
     display: flex;
     align-items: center;

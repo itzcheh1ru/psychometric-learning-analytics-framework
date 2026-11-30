@@ -179,3 +179,17 @@ def test_recommendation_priorities_are_sorted_and_not_personality_labels():
         "personality" not in item["applicable_user_pattern"].lower()
         for item in recommendations
     )
+
+
+def test_student_dashboard_separates_recommendation_follow_up_from_model_metrics(client):
+    response = client.get("/component3/")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'id="recommendationUsefulnessSummary"' in html
+    assert 'id="recommendationBehaviorSummary"' in html
+    assert "Student-reported recommendation usefulness" in html
+    assert "Observed behavioural change" in html
+    assert "Research model prediction performance" in html
+    assert "do not show that the recommendation caused them" in html
+    assert "do not establish whether a recommendation was followed or adopted" in html

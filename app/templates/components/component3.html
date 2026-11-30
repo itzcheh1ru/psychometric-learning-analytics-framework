@@ -569,6 +569,9 @@
 
     <section class="c3-student-section" aria-labelledby="modelPredictionHeading">
         <h3 id="modelPredictionHeading" class="c3-student-section__title">4. Model Prediction</h3>
+        <p class="c3-data-note">
+            Model validation metrics describe predictive performance on research data. They are separate from recommendation usefulness and any behavioural changes observed in your check-ins.
+        </p>
         <div id="userModelPrediction" class="c3-user-analysis__prediction" role="status" aria-live="polite">
             <strong>Predicted next-week AI Study Share</strong>
             <p>Prediction will become available after the research model has been trained and validated.</p>
@@ -590,6 +593,30 @@
         <div id="userRecommendations" class="c3-student-recommendations">
             <p>Research-grounded reflection prompts appear when your check-in provides enough evidence for one.</p>
         </div>
+    </section>
+    <section class="c3-student-section" aria-labelledby="recommendationTrackingHeading">
+        <h3 id="recommendationTrackingHeading" class="c3-student-section__title">Recommendation Follow-up</h3>
+        <p class="c3-data-note">
+            Shown recommendations, optional helpfulness feedback, and later check-in measures are saved only in this browser. Changes after a recommendation are descriptive and do not show that the recommendation caused them.
+        </p>
+        <h4>1. Student-reported recommendation usefulness</h4>
+        <p class="c3-data-note">
+            Helpfulness ratings measure reported usefulness only; they do not establish whether a recommendation was followed or adopted.
+        </p>
+        <div id="recommendationUsefulnessSummary" class="c3-user-analysis__grid" aria-live="polite">
+            <p class="c3-user-data__empty">Tracking begins when recommendations are shown.</p>
+        </div>
+        <h4>2. Observed behavioural change</h4>
+        <p class="c3-data-note">
+            The dashboard compares the indicator at the time a recommendation was shown with the next available weekly check-in. This observation is not a causal effect estimate.
+        </p>
+        <div id="recommendationBehaviorSummary" aria-live="polite">
+            <p class="c3-user-data__empty">Follow-up comparisons appear after a later weekly check-in.</p>
+        </div>
+        <h4>3. Research model prediction performance</h4>
+        <p class="c3-data-note">
+            Model validation metrics are reported only in the Model Prediction section above. They are not combined with usefulness ratings or observed behavioural changes.
+        </p>
     </section>
     <section class="c3-student-next-step" aria-labelledby="nextCheckinHeading">
         <div>
