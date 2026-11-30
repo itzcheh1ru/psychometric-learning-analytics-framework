@@ -658,14 +658,52 @@
                 recommendations.slice(0, 3).forEach(function (recommendation) {
                     var card = document.createElement("article");
                     card.className = "c3-student-recommendation";
+                    card.dataset.category = recommendation.category || "";
                     appendText(card, "h4", "", recommendation.title);
-                    appendText(card, "p", "", recommendation.guidance);
+                    appendText(
+                        card,
+                        "p",
+                        "",
+                        recommendation.recommendation_text ||
+                            recommendation.guidance
+                    );
+                    appendText(
+                        card,
+                        "p",
+                        "c3-student-recommendation__reason",
+                        "Why this is shown: " +
+                            (recommendation.reason || recommendation.evidence)
+                    );
                     appendText(
                         card,
                         "small",
-                        "",
-                        "Why this is shown: " + recommendation.evidence
+                        "c3-student-recommendation__pattern",
+                        "Pattern: " + recommendation.applicable_user_pattern
                     );
+                    var source = recommendation.source;
+                    if (source && source.url && source.citation) {
+                        var citation = document.createElement("a");
+                        citation.className =
+                            "c3-student-recommendation__source";
+                        citation.href = source.url;
+                        citation.target = "_blank";
+                        citation.rel = "noopener noreferrer";
+                        citation.textContent =
+                            recommendation.source_id + ": " + source.citation;
+                        card.appendChild(citation);
+                        appendText(
+                            card,
+                            "small",
+                            "c3-student-recommendation__evidence",
+                            "Research context: " + source.evidence_summary
+                        );
+                        appendText(
+                            card,
+                            "small",
+                            "c3-student-recommendation__evidence",
+                            source.applicability_note
+                        );
+                    }
                     userRecommendations.appendChild(card);
                 });
             }

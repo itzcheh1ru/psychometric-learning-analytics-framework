@@ -259,6 +259,24 @@
     line-height: 1.5;
 }
 
+.c3-student-recommendation__reason,
+.c3-student-recommendation__pattern,
+.c3-student-recommendation__evidence {
+    display: block;
+    color: #667085;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.c3-student-recommendation__source {
+    display: block;
+    margin: 0.65rem 0 0.35rem;
+    color: #4c2b82;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .c3-student-next-step {
     display: flex;
     align-items: center;
