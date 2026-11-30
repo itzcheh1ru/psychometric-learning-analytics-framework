@@ -116,6 +116,139 @@ def test_personal_analysis_does_not_invent_insight_for_single_week():
 
     assert result["key_insight"] is None
     assert result["insight_evidence"] is None
+    insight = result["key_insights"][0]
+    assert insight["insight_id"] == "single-week-study-shares"
+    assert insight["observed_weeks"] == ["Week 1"]
+    assert insight["status"] == "single_week"
+    assert insight["evidence"]["values"][0]["values"]["ai_study_share"] == 20
+
+
+def test_two_weeks_generate_basic_comparison_with_measured_values():
+    result = analyze_user_records(
+        [
+            weekly_checkin(1, 2, 8, 4),
+            weekly_checkin(3, 4, 6, 8),
+        ]
+    )
+
+    comparison = next(
+        insight for insight in result["key_insights"]
+        if insight["insight_id"] == "latest-ai-share-comparison"
+    )
+    assert comparison["observed_weeks"] == ["Week 1", "Week 3"]
+    assert comparison["status"] == "week_to_week"
+    assert comparison["confidence"] == "preliminary"
+    assert comparison["evidence"]["values"] == [
+        {
+            "week": "Week 1",
+            "values": {
+                "ai_study_share": 20,
+                "independent_study_share": 80,
+            },
+        },
+        {
+            "week": "Week 3",
+            "values": {
+                "ai_study_share": 40,
+                "independent_study_share": 60,
+            },
+        },
+    ]
+
+
+def test_three_observations_can_generate_multi_interval_trend_without_filling_gaps():
+    result = analyze_user_records(
+        [
+            weekly_checkin(1, 2, 8, 4),
+            weekly_checkin(3, 3, 7, 5),
+            weekly_checkin(4, 4, 6, 6),
+        ]
+    )
+
+    trend = next(
+        insight for insight in result["key_insights"]
+        if insight["insight_id"] == "ai-share-increased-two-observed-intervals"
+    )
+    assert trend["observed_weeks"] == ["Week 1", "Week 3", "Week 4"]
+    assert "Week 2" not in trend["statement"]
+    assert trend["status"] == "early_longitudinal"
+    assert "missing calendar weeks are not filled" in trend["evidence"]["why_generated"]
+
+
+def test_prompt_increase_with_high_workload_is_reported_as_cooccurrence():
+    result = analyze_user_records(
+        [
+            weekly_checkin(1, 2, 8, 4),
+            {
+                **weekly_checkin(2, 3, 7, 10),
+                "workload_pressure": "High",
+            },
+        ]
+    )
+
+    insight = next(
+        insight for insight in result["key_insights"]
+        if insight["insight_id"] ==
+            "prompt-increase-high-workload-cooccurrence"
+    )
+    assert insight["observed_weeks"] == ["Week 1", "Week 2"]
+    assert "reported High workload" in insight["statement"]
+    assert "does not establish that workload caused" in insight["evidence"]["why_generated"]
+    assert insight["related_indicators"] == [
+        "prompt_frequency",
+        "workload_pressure",
+    ]
+
+
+def test_three_week_stability_and_four_week_status_are_explicit():
+    stable_three = analyze_user_records(
+        [
+            weekly_checkin(1, 4, 6, 4),
+            weekly_checkin(2, 4.1, 5.9, 5),
+            weekly_checkin(3, 4.2, 5.8, 5),
+        ]
+    )
+    stable_insight = next(
+        insight for insight in stable_three["key_insights"]
+        if insight["insight_id"] == "ai-share-stable-across-observations"
+    )
+    assert stable_insight["status"] == "early_longitudinal"
+    assert "not a validated threshold" in stable_insight["evidence"]["why_generated"]
+
+    four_weeks = analyze_user_records(
+        [
+            weekly_checkin(1, 2, 8, 4),
+            weekly_checkin(2, 3, 7, 5),
+            weekly_checkin(4, 4, 6, 6),
+            weekly_checkin(6, 5, 5, 7),
+        ]
+    )
+    full_window = next(
+        insight for insight in four_weeks["key_insights"]
+        if insight["insight_id"] == "four-to-six-week-observation-window"
+    )
+    assert full_window["status"] == "research_longitudinal"
+    assert full_window["confidence"] == "longitudinal_descriptive"
+    assert full_window["observed_weeks"] == [
+        "Week 1",
+        "Week 2",
+        "Week 4",
+        "Week 6",
+    ]
+    full_trend = next(
+        insight for insight in four_weeks["key_insights"]
+        if insight["insight_id"] ==
+            "ai-share-increased-across-longitudinal-window"
+    )
+    assert full_trend["observed_weeks"] == [
+        "Week 1",
+        "Week 2",
+        "Week 4",
+        "Week 6",
+    ]
+    assert "not an established long-term finding" in full_trend[
+        "evidence"
+    ]["why_generated"]
 
 
 def test_personal_recommendations_are_limited_and_tied_to_reported_evidence():

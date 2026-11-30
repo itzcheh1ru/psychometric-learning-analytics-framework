@@ -198,6 +198,38 @@
     line-height: 1.5;
 }
 
+.c3-key-insight {
+    padding: 1rem;
+    background: #fff;
+    border: 1px solid #e4e7ec;
+    border-left: 4px solid #6d4bb1;
+    border-radius: 0.75rem;
+}
+
+.c3-key-insight + .c3-key-insight {
+    margin-top: 0.75rem;
+}
+
+.c3-key-insight h4 {
+    margin: 0 0 0.45rem;
+    color: #4c2b82;
+}
+
+.c3-key-insight__values {
+    margin: 0.65rem 0;
+    padding-left: 1.25rem;
+    color: #475467;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.c3-key-insight__meta {
+    display: block;
+    color: #667085;
+    font-size: 0.76rem;
+    line-height: 1.5;
+}
+
 .c3-student-prediction__value {
     display: block;
     margin: 0.45rem 0;

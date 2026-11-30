@@ -3,6 +3,9 @@
 from collections.abc import Iterable
 import re
 
+from app.services.longitudinal.user.insight_engine import (
+    generate_key_behavioural_insights,
+)
 from app.services.longitudinal.validation import validate_weekly_record
 
 
@@ -121,6 +124,7 @@ def analyze_user_records(records: Iterable[dict]) -> dict:
             previous_valid_week = record["study_week"]
 
     latest = weekly[-1]
+    key_insights = generate_key_behavioural_insights(weekly)
     key_insight = None
     insight_evidence = None
     if latest["change_in_ai_study_share"] is not None:
@@ -151,6 +155,7 @@ def analyze_user_records(records: Iterable[dict]) -> dict:
         }
     return {
         "weekly": weekly,
+        "key_insights": key_insights,
         "key_insight": key_insight,
         "insight_evidence": insight_evidence,
         "latest": {

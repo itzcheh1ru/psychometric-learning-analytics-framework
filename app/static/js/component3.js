@@ -833,35 +833,75 @@
 
         if (userKeyInsight) {
             userKeyInsight.replaceChildren();
-            if (profile.key_insight && profile.insight_evidence) {
-                appendText(
-                    userKeyInsight,
-                    "p",
-                    "c3-student-insight__text",
-                    profile.key_insight
-                );
-                appendText(
-                    userKeyInsight,
-                    "small",
-                    "c3-student-insight__evidence",
-                    "Based on " +
-                        profile.insight_evidence.previous_available_week +
-                        " and " +
-                        profile.insight_evidence.current_week +
-                        " check-ins (" +
-                        formatUserMetric(
-                            profile.insight_evidence
-                                .ai_study_share_change_percentage_points,
-                            " percentage points"
-                        ) +
-                        ")."
-                );
+            var insights = profile.key_insights || [];
+            if (insights.length) {
+                insights.forEach(function (insight) {
+                    var card = document.createElement("article");
+                    card.className = "c3-key-insight";
+                    appendText(card, "h4", "", insight.title);
+                    appendText(
+                        card,
+                        "p",
+                        "c3-student-insight__text",
+                        insight.statement
+                    );
+                    appendText(
+                        card,
+                        "small",
+                        "c3-student-insight__evidence",
+                        "Why this was generated: " +
+                            insight.evidence.why_generated
+                    );
+                    var values = document.createElement("ul");
+                    values.className = "c3-key-insight__values";
+                    insight.evidence.values.forEach(function (observation) {
+                        var measured = Object.keys(observation.values)
+                            .filter(function (indicator) {
+                                return observation.values[indicator] !== null &&
+                                    observation.values[indicator] !== undefined;
+                            })
+                            .map(function (indicator) {
+                                var value = observation.values[indicator];
+                                var label = featureLabel(indicator);
+                                if (typeof value === "number") {
+                                    value = value.toFixed(1) +
+                                        (indicator.indexOf("share") !== -1
+                                            ? "%"
+                                            : "");
+                                }
+                                return label + ": " + value;
+                            });
+                        if (measured.length) {
+                            appendText(
+                                values,
+                                "li",
+                                "",
+                                observation.week + " — " + measured.join("; ")
+                            );
+                        }
+                    });
+                    if (values.childElementCount) {
+                        card.appendChild(values);
+                    }
+                    appendText(
+                        card,
+                        "small",
+                        "c3-key-insight__meta",
+                        "Observed weeks: " +
+                            insight.observed_weeks.join(", ") +
+                            " · Status: " + insight.status +
+                            " · Confidence: " + insight.confidence +
+                            " · Indicators: " +
+                            insight.related_indicators.map(featureLabel).join(", ")
+                    );
+                    userKeyInsight.appendChild(card);
+                });
             } else {
                 appendText(
                     userKeyInsight,
                     "p",
                     "",
-                    "A week-to-week insight needs at least two valid study-share observations. Keep recording weekly check-ins to build your personal trend."
+                    "No insight can be generated because there are no valid comparable measures. Add another check-in with valid study-hour values to build an evidence-based pattern."
                 );
             }
         }
