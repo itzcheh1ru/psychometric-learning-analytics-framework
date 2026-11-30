@@ -189,7 +189,7 @@ def test_future_unknown_categories_keep_the_same_feature_schema():
     assert future.loc[0, "prompt_purpose__unknown"] == 1
 
 
-def test_feature_metadata_describes_schema_missingness_and_undefined_target(
+def test_feature_metadata_describes_schema_missingness_and_target(
     monkeypatch,
     tmp_path,
 ):
@@ -216,8 +216,8 @@ def test_feature_metadata_describes_schema_missingness_and_undefined_target(
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
 
     assert schema["feature_names"] == transformed.columns.tolist()
-    assert schema["target_definition"] is None
+    assert "immediately following study week" in schema["target_definition"]
     assert "preserve NaN" in schema["missing_value_handling"]["numeric"]
     assert summary["feature_count"] == transformed.shape[1]
     assert summary["available_weeks"] == [1, 2, 3, 4]
-    assert summary["target_definition"] is None
+    assert summary["target_definition"] == schema["target_definition"]

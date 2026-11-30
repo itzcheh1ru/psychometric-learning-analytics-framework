@@ -9,7 +9,10 @@ import pandas as pd
 from app.services.longitudinal.feature_engineering import (
     engineer_behavioral_features,
 )
-from app.services.longitudinal.ml.config import REPORT_DIR
+from app.services.longitudinal.ml.config import (
+    ML_TARGET_DEFINITION,
+    REPORT_DIR,
+)
 from app.services.longitudinal.schemas import (
     LEARNING_ACTIVITIES,
     PRODUCTIVITY_RATINGS,
@@ -307,7 +310,10 @@ class Component3FeaturePipeline:
     def fit_transform(self, records: pd.DataFrame) -> pd.DataFrame:
         return self.fit(records).transform(records)
 
-    def metadata(self, target_definition: str | None = None) -> dict:
+    def metadata(
+        self,
+        target_definition: str | None = ML_TARGET_DEFINITION,
+    ) -> dict:
         return {
             "schema_version": 1,
             "feature_names": self.feature_names,
@@ -341,7 +347,7 @@ class Component3FeaturePipeline:
             },
             "target_definition": target_definition,
             "target_status": (
-                "not defined; model training is intentionally not performed"
+                "defined; model training is intentionally not performed"
             ),
         }
 
@@ -383,9 +389,9 @@ def write_feature_metadata(
         "feature_count": int(len(transformed.columns)),
         "feature_names": list(transformed.columns),
         "features": {},
-        "target_definition": None,
+        "target_definition": ML_TARGET_DEFINITION,
         "target_status": (
-            "not defined; no outcome was selected and no model was trained"
+            "defined; no model was trained"
         ),
     }
     for feature in transformed.columns:

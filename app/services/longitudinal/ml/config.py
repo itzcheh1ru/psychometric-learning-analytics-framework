@@ -13,5 +13,12 @@ LAST_STUDY_WEEK = 6
 MIN_COMPLETED_WEEKS_FOR_TRAINING = 4
 DEFAULT_CV_SPLITS = 5
 
+ML_TARGET_COLUMN = "next_week_ai_study_share"
+ML_TARGET_DEFINITION = (
+    "Observed AI Study Share (%) for the same participant in the "
+    "immediately following study week."
+)
 MODEL_FILE = MODEL_DIR / "best_model.joblib"
 MODEL_METADATA_FILE = MODEL_DIR / "metadata.json"
+ML_DATASET_FILE = PROCESSED_DATA_DIR / "component3_ml_dataset.csv"
+ML_DATASET_REPORT_FILE = REPORT_DIR / "ml_dataset_report.json"

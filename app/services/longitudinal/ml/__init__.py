@@ -3,6 +3,7 @@
 from app.services.longitudinal.ml.dataset_builder import (
     InsufficientResearchWeeksError,
     available_real_weeks,
+    build_longitudinal_dataset,
     get_training_readiness,
 )
 from app.services.longitudinal.ml.model_registry import (
@@ -14,6 +15,7 @@ __all__ = [
     "InsufficientResearchWeeksError",
     "ModelNotAvailableError",
     "available_real_weeks",
+    "build_longitudinal_dataset",
     "get_model_status",
     "get_training_readiness",
 ]

@@ -22,7 +22,8 @@ def test_training_readiness_requires_four_consecutive_real_weeks(
     assert readiness["completed_weeks"] == [1, 2]
     assert readiness["training_ready"] is False
     assert readiness["message"] == (
-        "Research model training pending: insufficient completed weeks."
+        "Model training is pending until sufficient REAL longitudinal "
+        "observations are available."
     )
 
 
@@ -38,7 +39,7 @@ def test_training_dataset_refuses_to_run_before_week_gate(
 
     with pytest.raises(
         InsufficientResearchWeeksError,
-        match="insufficient completed weeks",
+        match="sufficient REAL longitudinal observations",
     ):
         dataset_builder.build_training_dataset(tmp_path)
 
@@ -80,7 +81,8 @@ def test_component3_ui_includes_explicit_training_pending_message(
         "get_model_status",
         lambda: {
             "message": (
-                "Research model training pending: insufficient completed weeks."
+                "Model training is pending until sufficient REAL longitudinal "
+                "observations are available."
             )
         },
     )
@@ -88,7 +90,8 @@ def test_component3_ui_includes_explicit_training_pending_message(
 
     assert response.status_code == 200
     assert (
-        b"Research model training pending: insufficient completed weeks."
+        b"Model training is pending until sufficient REAL longitudinal "
+        b"observations are available."
         in response.data
     )
 
