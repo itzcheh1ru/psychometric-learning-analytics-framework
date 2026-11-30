@@ -354,6 +354,17 @@ def run_training_pipeline(
             "training_timestamp": trained_at,
             "number_of_participants": report["number_of_participants"],
             "number_of_student_week_pairs": len(dataset),
+            "feature_reference_values": {
+                name: (
+                    float(value)
+                    if pd.notna(value)
+                    else None
+                )
+                for name, value in dataset[feature_names]
+                .apply(pd.to_numeric, errors="coerce")
+                .median()
+                .items()
+            },
             "training_configuration": _training_configuration(selected_name),
             "validation": validation,
             "validation_status": "passed",

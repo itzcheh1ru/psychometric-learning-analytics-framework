@@ -541,18 +541,62 @@
             Clear my entered data
         </button>
     </div>
-    <div id="userAnalysisResult" class="c3-user-analysis" role="region" aria-label="Personalised check-in analysis" aria-live="polite">
-        <p class="c3-user-data__empty">Submit a check-in to see your automatically calculated study shares and personal analysis.</p>
-    </div>
+    <section class="c3-student-section" aria-labelledby="currentPatternHeading">
+        <h3 id="currentPatternHeading" class="c3-student-section__title">1. My Current Study Pattern</h3>
+        <div id="userCurrentPattern" class="c3-user-analysis__grid">
+            <p class="c3-user-data__empty">Your latest check-in will appear here.</p>
+        </div>
+    </section>
+
     <p class="c3-data-note">
         USER DATA is saved only in this browser and is not uploaded to, mixed with, or used to retrain the RESEARCH DATA model. Clearing removes only these browser-saved check-ins.
     </p>
     <div id="userParticipantTabs" class="c3-user-data__tabs" role="tablist" aria-label="User check-in codes" hidden></div>
-    <div id="userParticipantCharts" class="c3-user-data__charts" role="tabpanel" aria-live="polite">
-        <p class="c3-user-data__empty">
-            Save a check-in below to create a user-code tab and view its charts.
-        </p>
-    </div>
+    <section class="c3-student-section" aria-labelledby="weeklyTrendHeading">
+        <h3 id="weeklyTrendHeading" class="c3-student-section__title">2. My Weekly Trend</h3>
+        <p class="c3-data-note">These are your own reported values. Productivity and workload are shown using their ordered survey categories; they are not objective performance scores.</p>
+        <div id="userParticipantCharts" class="c3-user-data__charts" role="tabpanel" aria-live="polite">
+            <p class="c3-user-data__empty">Save a check-in to see your personal weekly trend charts.</p>
+        </div>
+    </section>
+
+    <section class="c3-student-section" aria-labelledby="keyInsightHeading">
+        <h3 id="keyInsightHeading" class="c3-student-section__title">3. My Key Insight</h3>
+        <div id="userKeyInsight" class="c3-student-insight" role="status" aria-live="polite">
+            <p>Submit at least two valid study weeks before a week-to-week insight can be shown.</p>
+        </div>
+    </section>
+
+    <section class="c3-student-section" aria-labelledby="modelPredictionHeading">
+        <h3 id="modelPredictionHeading" class="c3-student-section__title">4. Model Prediction</h3>
+        <div id="userModelPrediction" class="c3-user-analysis__prediction" role="status" aria-live="polite">
+            <strong>Predicted next-week AI Study Share</strong>
+            <p>Prediction will become available after the research model has been trained and validated.</p>
+        </div>
+    </section>
+
+    <section class="c3-student-section" aria-labelledby="modelFactorsHeading">
+        <h3 id="modelFactorsHeading" class="c3-student-section__title">5. What May Be Affecting This Pattern</h3>
+        <div id="userModelFactors" class="c3-student-factor-list">
+            <p>Model factors will appear when a validated prediction is available.</p>
+        </div>
+    </section>
+
+    <section class="c3-student-section" aria-labelledby="recommendationsHeading">
+        <h3 id="recommendationsHeading" class="c3-student-section__title">6. Personal Recommendation</h3>
+        <div id="userRecommendations" class="c3-student-recommendations">
+            <p>Personal reflection prompts appear when your check-in provides enough evidence for one.</p>
+        </div>
+    </section>
+    <section class="c3-student-next-step" aria-labelledby="nextCheckinHeading">
+        <div>
+            <h3 id="nextCheckinHeading">7. Next-Week Check-in</h3>
+            <p>Keep your personal trend current with a short check-in for your next study week.</p>
+        </div>
+        <button type="button" class="btn btn--primary" id="nextWeekCheckinButton">
+            Enter next week's information
+        </button>
+    </section>
 </section>
 
 <!-- ================================================================

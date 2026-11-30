@@ -164,8 +164,23 @@
     var userDataStatus =
         document.getElementById("userDataStatus");
 
-    var userAnalysisResult =
-        document.getElementById("userAnalysisResult");
+    var userCurrentPattern =
+        document.getElementById("userCurrentPattern");
+
+    var userKeyInsight =
+        document.getElementById("userKeyInsight");
+
+    var userModelPrediction =
+        document.getElementById("userModelPrediction");
+
+    var userModelFactors =
+        document.getElementById("userModelFactors");
+
+    var userRecommendations =
+        document.getElementById("userRecommendations");
+
+    var nextWeekCheckinButton =
+        document.getElementById("nextWeekCheckinButton");
 
     var userParticipantTabs =
         document.getElementById("userParticipantTabs");
@@ -226,6 +241,157 @@
 
     }
 
+
+    function renderUserSvgChart(definition, canvas, records) {
+        var namespace = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(namespace, "svg");
+        svg.setAttribute("viewBox", "0 0 600 240");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", definition.title);
+        svg.classList.add("c3-user-svg-chart");
+
+        var title = document.createElementNS(namespace, "title");
+        title.textContent = definition.title;
+        svg.appendChild(title);
+
+        var values = definition.datasets.reduce(function (all, dataset) {
+            return all.concat(dataset.values.filter(function (value) {
+                return value !== null &&
+                    value !== undefined &&
+                    Number.isFinite(Number(value));
+            }).map(Number));
+        }, []);
+        var min = 0;
+        var max = definition.axisMax ||
+            Math.max(
+                1,
+                Math.ceil(values.length ? Math.max.apply(null, values) : 1)
+            );
+        var left = 44;
+        var right = 584;
+        var top = 18;
+        var bottom = 188;
+        var pointX = function (index) {
+            return records.length === 1
+                ? (left + right) / 2
+                : left + index * (right - left) / (records.length - 1);
+        };
+        var pointY = function (value) {
+            return bottom - (Number(value) - min) / (max - min || 1) *
+                (bottom - top);
+        };
+
+        [0, 0.5, 1].forEach(function (fraction) {
+            var y = bottom - fraction * (bottom - top);
+            var gridLine = document.createElementNS(namespace, "line");
+            gridLine.setAttribute("x1", left);
+            gridLine.setAttribute("x2", right);
+            gridLine.setAttribute("y1", y);
+            gridLine.setAttribute("y2", y);
+            gridLine.setAttribute("class", "c3-user-svg-chart__grid");
+            svg.appendChild(gridLine);
+
+            var tick = document.createElementNS(namespace, "text");
+            tick.setAttribute("x", left - 8);
+            tick.setAttribute("y", y + 4);
+            tick.setAttribute("text-anchor", "end");
+            tick.textContent = String(Math.round(min + fraction * (max - min)));
+            svg.appendChild(tick);
+        });
+
+        definition.datasets.forEach(function (dataset, datasetIndex) {
+            if (definition.type === "bar") {
+                dataset.values.forEach(function (value, index) {
+                    if (
+                        value === null ||
+                        value === undefined ||
+                        !Number.isFinite(Number(value))
+                    ) {
+                        return;
+                    }
+                    var width = Math.min(
+                        24,
+                        (right - left) / Math.max(records.length, 1) /
+                            definition.datasets.length * 0.55
+                    );
+                    var offset =
+                        (datasetIndex - (definition.datasets.length - 1) / 2) *
+                        (width + 4);
+                    var rect = document.createElementNS(namespace, "rect");
+                    rect.setAttribute("x", pointX(index) + offset - width / 2);
+                    rect.setAttribute("y", pointY(value));
+                    rect.setAttribute("width", width);
+                    rect.setAttribute("height", Math.max(0, bottom - pointY(value)));
+                    rect.setAttribute("fill", dataset.color);
+                    rect.setAttribute("rx", 3);
+                    svg.appendChild(rect);
+                });
+            } else {
+                var pathData = "";
+                var drawing = false;
+                dataset.values.forEach(function (value, index) {
+                    if (
+                        value === null ||
+                        value === undefined ||
+                        !Number.isFinite(Number(value))
+                    ) {
+                        drawing = false;
+                        return;
+                    }
+                    pathData +=
+                        (drawing ? " L " : " M ") +
+                        pointX(index) +
+                        " " +
+                        pointY(value);
+                    drawing = true;
+                });
+                var path = document.createElementNS(namespace, "path");
+                path.setAttribute("d", pathData);
+                path.setAttribute("fill", "none");
+                path.setAttribute("stroke", dataset.color);
+                path.setAttribute("stroke-width", 3);
+                svg.appendChild(path);
+                dataset.values.forEach(function (value, index) {
+                    if (
+                        value === null ||
+                        value === undefined ||
+                        !Number.isFinite(Number(value))
+                    ) {
+                        return;
+                    }
+                    var point = document.createElementNS(namespace, "circle");
+                    point.setAttribute("cx", pointX(index));
+                    point.setAttribute("cy", pointY(value));
+                    point.setAttribute("r", 4);
+                    point.setAttribute("fill", dataset.color);
+                    svg.appendChild(point);
+                });
+            }
+        });
+
+        records.forEach(function (record, index) {
+            var label = document.createElementNS(namespace, "text");
+            label.setAttribute("x", pointX(index));
+            label.setAttribute("y", 212);
+            label.setAttribute("text-anchor", "middle");
+            label.textContent = String(record.study_week).replace("Week ", "W");
+            svg.appendChild(label);
+        });
+
+        var chartWrap = canvas.parentElement;
+        canvas.replaceWith(svg);
+        var legend = document.createElement("div");
+        legend.className = "c3-user-svg-chart__legend";
+        definition.datasets.forEach(function (dataset) {
+            var key = document.createElement("span");
+            key.textContent = dataset.label;
+            key.style.setProperty("--chart-color", dataset.color);
+            legend.appendChild(key);
+        });
+        chartWrap.appendChild(legend);
+    }
+
+
     function formatUserMetric(value, suffix) {
         if (value === null || value === undefined || !Number.isFinite(Number(value))) {
             return "Not available";
@@ -234,82 +400,281 @@
     }
 
 
+    function appendText(parent, tagName, className, text) {
+        var element = document.createElement(tagName);
+        if (className) {
+            element.className = className;
+        }
+        element.textContent = text;
+        parent.appendChild(element);
+        return element;
+    }
+
+
+    function featureLabel(name) {
+        var labels = {
+            ai_study_share: "AI Study Share",
+            independent_study_share: "Independent Study Share",
+            ai_study_hours: "AI study hours",
+            independent_study_hours: "Independent study hours",
+            ai_sessions: "AI-supported sessions",
+            prompt_frequency: "Prompt frequency",
+            prompt_detail: "Prompt detail",
+            workload_pressure_numeric: "Workload pressure",
+            perceived_productivity_numeric: "Perceived productivity",
+            study_pattern_shift: "Study-pattern change"
+        };
+        if (labels[name]) {
+            return labels[name];
+        }
+        var category = name.replace(
+            /^(learning_activity|study_method|prompt_purpose)__/,
+            ""
+        );
+        var prefix = name.split("__")[0];
+        var readable = category.replace(/_/g, " ");
+        if (prefix === "learning_activity") {
+            return "Learning activity: " + readable;
+        }
+        if (prefix === "study_method") {
+            return "Study method: " + readable;
+        }
+        if (prefix === "prompt_purpose") {
+            return "Prompt purpose: " + readable;
+        }
+        return name.replace(/_/g, " ");
+    }
+
+
+    function clearAndAppend(parent, tagName, className, text) {
+        if (!parent) {
+            return null;
+        }
+        parent.replaceChildren();
+        return appendText(parent, tagName, className, text);
+    }
+
+
     function renderPersonalAnalysis(payload) {
-        if (!userAnalysisResult) {
-            return;
-        }
-        userAnalysisResult.replaceChildren();
-
-        var latest =
-            payload &&
-            payload.profile &&
-            payload.profile.latest;
+        var profile = payload.profile || {};
+        var latest = profile.latest;
         if (!latest) {
-            var empty = document.createElement("p");
-            empty.className = "c3-user-data__empty";
-            empty.textContent =
-                "Personal analysis is not available for this check-in.";
-            userAnalysisResult.appendChild(empty);
+            [
+                userCurrentPattern,
+                userKeyInsight,
+                userModelFactors,
+                userRecommendations
+            ].forEach(function (element) {
+                clearAndAppend(
+                    element,
+                    "p",
+                    "",
+                    "Personal analysis is not available for this check-in."
+                );
+            });
             return;
         }
 
-        var grid = document.createElement("dl");
-        grid.className = "c3-user-analysis__grid";
-        [
-            ["Total study hours", formatUserMetric(latest.total_study_hours, " hours")],
-            ["AI Study Share", formatUserMetric(latest.ai_study_share, "%")],
-            ["Independent Study Share", formatUserMetric(latest.independent_study_share, "%")],
-            ["Prompt Frequency", formatUserMetric(latest.prompt_frequency, " prompts")],
+        if (userCurrentPattern) {
+            userCurrentPattern.replaceChildren();
             [
-                "Change in AI Study Share",
-                latest.change_in_ai_study_share === null
-                    ? "Need a previous valid week"
-                    : formatUserMetric(latest.change_in_ai_study_share, " percentage points")
-            ],
-            [
-                "Study-pattern change",
-                latest.study_pattern_change === null
-                    ? "Need a previous valid week"
-                    : formatUserMetric(latest.study_pattern_change, " percentage points")
-            ]
-        ].forEach(function (item) {
-            var card = document.createElement("div");
-            card.className = "c3-user-analysis__metric";
-            var label = document.createElement("dt");
-            label.textContent = item[0];
-            var value = document.createElement("dd");
-            value.textContent = item[1];
-            card.appendChild(label);
-            card.appendChild(value);
-            grid.appendChild(card);
-        });
-        userAnalysisResult.appendChild(grid);
+                ["AI Study Share", formatUserMetric(latest.ai_study_share, "%")],
+                [
+                    "Independent Study Share",
+                    formatUserMetric(latest.independent_study_share, "%")
+                ],
+                ["AI study hours", formatUserMetric(latest.ai_study_hours, " hours")],
+                [
+                    "Independent study hours",
+                    formatUserMetric(latest.independent_study_hours, " hours")
+                ],
+                ["Prompt frequency", formatUserMetric(latest.prompt_frequency, " prompts")],
+                [
+                    "Perceived productivity",
+                    latest.perceived_productivity || "Not reported"
+                ],
+                ["Workload / deadline pressure", latest.workload_pressure || "Not reported"]
+            ].forEach(function (item) {
+                var card = document.createElement("div");
+                card.className = "c3-user-analysis__metric";
+                appendText(card, "dt", "", item[0]);
+                appendText(card, "dd", "", item[1]);
+                userCurrentPattern.appendChild(card);
+            });
+        }
+
+        if (userKeyInsight) {
+            userKeyInsight.replaceChildren();
+            if (profile.key_insight && profile.insight_evidence) {
+                appendText(
+                    userKeyInsight,
+                    "p",
+                    "c3-student-insight__text",
+                    profile.key_insight
+                );
+                appendText(
+                    userKeyInsight,
+                    "small",
+                    "c3-student-insight__evidence",
+                    "Based on " +
+                        profile.insight_evidence.previous_available_week +
+                        " and " +
+                        profile.insight_evidence.current_week +
+                        " check-ins (" +
+                        formatUserMetric(
+                            profile.insight_evidence
+                                .ai_study_share_change_percentage_points,
+                            " percentage points"
+                        ) +
+                        ")."
+                );
+            } else {
+                appendText(
+                    userKeyInsight,
+                    "p",
+                    "",
+                    "A week-to-week insight needs at least two valid study-share observations. Keep recording weekly check-ins to build your personal trend."
+                );
+            }
+        }
 
         var prediction = payload.prediction || {};
-        var predictionCard = document.createElement("div");
-        predictionCard.className = "c3-user-analysis__prediction";
-        var predictionHeading = document.createElement("strong");
-        predictionHeading.textContent = "Next-week AI Study Share";
-        var predictionText = document.createElement("p");
-        if (prediction.status === "predicted") {
-            predictionText.textContent =
-                formatUserMetric(prediction.prediction, "%") +
-                " prediction for " +
-                prediction.based_on_week +
-                " to the following week.";
-        } else {
-            predictionText.textContent =
-                prediction.message ||
-                "Prediction is unavailable until a validated research model is registered.";
+        if (userModelPrediction) {
+            userModelPrediction.replaceChildren();
+            appendText(
+                userModelPrediction,
+                "strong",
+                "",
+                "Predicted next-week AI Study Share"
+            );
+            if (prediction.status === "predicted") {
+                appendText(
+                    userModelPrediction,
+                    "p",
+                    "c3-student-prediction__value",
+                    formatUserMetric(prediction.prediction, "%")
+                );
+                appendText(
+                    userModelPrediction,
+                    "p",
+                    "",
+                    "Model version: " + (prediction.model_version || "Not reported")
+                );
+                appendText(
+                    userModelPrediction,
+                    "p",
+                    "",
+                    "Validation status: " +
+                        (prediction.validation_status || "Not reported") +
+                        " — " +
+                        (prediction.validation_method || "validation method unavailable")
+                );
+                if (prediction.evaluation_metrics) {
+                    appendText(
+                        userModelPrediction,
+                        "p",
+                        "",
+                        "Forward-validation MAE " +
+                            formatUserMetric(prediction.evaluation_metrics.mae) +
+                            ", RMSE " +
+                            formatUserMetric(prediction.evaluation_metrics.rmse) +
+                            ", R² " +
+                            formatUserMetric(prediction.evaluation_metrics.r2) +
+                            "."
+                    );
+                }
+                appendText(
+                    userModelPrediction,
+                    "p",
+                    "",
+                    prediction.explanation ||
+                        "This is a research-model estimate, not a guaranteed outcome."
+                );
+            } else {
+                appendText(
+                    userModelPrediction,
+                    "p",
+                    "",
+                    "Prediction will become available after the research model has been trained and validated."
+                );
+            }
         }
-        predictionCard.appendChild(predictionHeading);
-        predictionCard.appendChild(predictionText);
-        userAnalysisResult.appendChild(predictionCard);
+
+        if (userModelFactors) {
+            userModelFactors.replaceChildren();
+            var factors = prediction.model_factors || [];
+            if (prediction.status !== "predicted" || factors.length === 0) {
+                appendText(
+                    userModelFactors,
+                    "p",
+                    "",
+                    "Top model-contributing factors will appear after a validated model provides an explanation. No factors are inferred from the research dashboard."
+                );
+            } else {
+                var factorList = document.createElement("ul");
+                factorList.className = "c3-student-factor-list__items";
+                factors.forEach(function (factor) {
+                    var item = document.createElement("li");
+                    appendText(
+                        item,
+                        "strong",
+                        "",
+                        featureLabel(factor.feature)
+                    );
+                    appendText(
+                        item,
+                        "span",
+                        "",
+                        "Model sensitivity: " +
+                            formatUserMetric(
+                                factor.prediction_change_from_reference,
+                                " percentage points"
+                            ) +
+                            " relative to its training reference."
+                    );
+                    factorList.appendChild(item);
+                });
+                userModelFactors.appendChild(factorList);
+                appendText(
+                    userModelFactors,
+                    "p",
+                    "c3-data-note",
+                    "Sensitivity values describe model behavior, not causes."
+                );
+            }
+        }
+
+        if (userRecommendations) {
+            userRecommendations.replaceChildren();
+            var recommendations = payload.recommendations || [];
+            if (recommendations.length === 0) {
+                appendText(
+                    userRecommendations,
+                    "p",
+                    "",
+                    "No specific reflection prompt is suggested from this check-in yet. Your data remains available for your weekly trend."
+                );
+            } else {
+                recommendations.slice(0, 3).forEach(function (recommendation) {
+                    var card = document.createElement("article");
+                    card.className = "c3-student-recommendation";
+                    appendText(card, "h4", "", recommendation.title);
+                    appendText(card, "p", "", recommendation.guidance);
+                    appendText(
+                        card,
+                        "small",
+                        "",
+                        "Why this is shown: " + recommendation.evidence
+                    );
+                    userRecommendations.appendChild(card);
+                });
+            }
+        }
     }
 
 
     function requestUserAnalysis(participantCode, records) {
-        if (!userAnalysisResult) {
+        if (!userCurrentPattern) {
             return;
         }
         var participantRecords =
@@ -317,8 +682,8 @@
                 return String(record.participant_reference) ===
                     String(participantCode);
             });
-        userAnalysisResult.textContent =
-            "Calculating your personal metrics and available prediction…";
+        userCurrentPattern.textContent =
+            "Calculating your personal study pattern…";
 
         fetch(USER_ANALYSIS_URL, {
             method: "POST",
@@ -337,10 +702,10 @@
             })
             .then(renderPersonalAnalysis)
             .catch(function (error) {
-                userAnalysisResult.textContent =
+                userCurrentPattern.textContent =
                     "Your check-in is saved locally, but personal analysis could not be loaded: " +
                     error.message;
-                userAnalysisResult.classList.add("is-error");
+                userCurrentPattern.classList.add("is-error");
                 console.error("User check-in analysis error:", error);
             });
     }
@@ -381,10 +746,40 @@
                 '<p class="c3-user-data__empty">Save a check-in below to create a user-code tab and view its charts.</p>';
             userDataStatus.textContent =
                 "No user-entered records saved in this browser yet.";
-            if (userAnalysisResult) {
-                userAnalysisResult.innerHTML =
-                    '<p class="c3-user-data__empty">Submit a check-in to see your personal analysis.</p>';
+            if (nextWeekCheckinButton) {
+                nextWeekCheckinButton.disabled = false;
+                nextWeekCheckinButton.textContent = "Enter your first check-in";
             }
+            clearAndAppend(
+                userCurrentPattern,
+                "p",
+                "c3-user-data__empty",
+                "Your latest check-in will appear here."
+            );
+            clearAndAppend(
+                userKeyInsight,
+                "p",
+                "",
+                "Submit at least two valid study weeks before a week-to-week insight can be shown."
+            );
+            clearAndAppend(
+                userModelPrediction,
+                "p",
+                "",
+                "Prediction will become available after the research model has been trained and validated."
+            );
+            clearAndAppend(
+                userModelFactors,
+                "p",
+                "",
+                "Model factors will appear when a validated prediction is available."
+            );
+            clearAndAppend(
+                userRecommendations,
+                "p",
+                "",
+                "Personal reflection prompts appear when your check-in provides enough evidence for one."
+            );
             return;
         }
 
@@ -483,6 +878,17 @@
             activeCode +
             ".";
 
+        if (nextWeekCheckinButton) {
+            var latestWeek = Math.max.apply(
+                null,
+                participantRecords.map(weekNumber)
+            );
+            nextWeekCheckinButton.disabled = latestWeek >= 6;
+            nextWeekCheckinButton.textContent = latestWeek >= 6
+                ? "All six study weeks are entered"
+                : "Enter Week " + (latestWeek + 1) + " check-in";
+        }
+
         renderUserParticipantCharts(activeCode, participantRecords);
         requestUserAnalysis(activeCode, records);
 
@@ -502,7 +908,7 @@
         var note = document.createElement("p");
         note.className = "c3-chart-description";
         note.textContent =
-            "Charts use only this participant code's saved entries. A shift value appears only when a valid previous-week study-share comparison exists.";
+            "Each chart uses only your saved USER DATA. Missing optional ratings stay blank.";
         userParticipantCharts.appendChild(note);
 
         var chartDefinitions = [
@@ -534,7 +940,8 @@
                         })
                     }
                 ],
-                axisTitle: "Share of reported study hours (%)"
+                axisTitle: "Share of reported study hours (%)",
+                axisMax: 100
             },
             {
                 id: "userPromptFrequencyChart",
@@ -552,34 +959,70 @@
                 axisTitle: "Prompts per week"
             },
             {
-                id: "userShiftChart",
-                title: "Study Pattern Shift",
-                type: "line",
+                id: "userStudyHoursChart",
+                title: "Study hours",
+                type: "bar",
                 datasets: [
                     {
-                        label: "Average absolute share change (percentage points)",
-                        color: "#d97706",
-                        values: getUserShiftValues(records)
-                    }
-                ],
-                axisTitle: "Average absolute percentage-point change"
-            },
-            {
-                id: "userPromptDetailChart",
-                title: "Self-reported prompt detail",
-                type: "line",
-                datasets: [
-                    {
-                        label: "Prompt detail rating (1–5)",
-                        color: "#db2777",
+                        label: "AI-assisted hours",
+                        color: "#2563eb",
                         values: records.map(function (record) {
-                            return record.prompt_detail === undefined
-                                ? null
-                                : Number(record.prompt_detail);
+                            return Number(record.ai_study_hours);
+                        })
+                    },
+                    {
+                        label: "Independent hours",
+                        color: "#7c3aed",
+                        values: records.map(function (record) {
+                            return Number(record.independent_study_hours);
                         })
                     }
                 ],
-                axisTitle: "Self-reported rating (1–5)"
+                axisTitle: "Hours per week"
+            },
+            {
+                id: "userProductivityChart",
+                title: "Perceived productivity",
+                type: "line",
+                datasets: [
+                    {
+                        label: "Self-reported rating",
+                        color: "#db2777",
+                        values: records.map(function (record) {
+                            var ratings = {
+                                "Very unproductive": 1,
+                                "Somewhat unproductive": 2,
+                                "Neutral": 3,
+                                "Somewhat productive": 4,
+                                "Very productive": 5
+                            };
+                            return ratings[record.perceived_productivity] || null;
+                        })
+                    }
+                ],
+                axisTitle: "Ordered survey rating (1–5)",
+                axisMax: 5
+            },
+            {
+                id: "userWorkloadChart",
+                title: "Workload / deadline pressure",
+                type: "line",
+                datasets: [
+                    {
+                        label: "Reported pressure",
+                        color: "#d97706",
+                        values: records.map(function (record) {
+                            var pressure = {
+                                "Low": 1,
+                                "Moderate": 2,
+                                "High": 3
+                            };
+                            return pressure[record.workload_pressure] || null;
+                        })
+                    }
+                ],
+                axisTitle: "Low=1, Moderate=2, High=3",
+                axisMax: 3
             }
         ];
 
@@ -602,7 +1045,7 @@
             canvas.setAttribute("role", "img");
             canvas.setAttribute(
                 "aria-label",
-                definition.title +                 " for user code " + participantCode
+                definition.title + " for user code " + participantCode
             );
             chartWrap.appendChild(canvas);
             card.appendChild(chartWrap);
@@ -623,6 +1066,11 @@
                         borderRadius: definition.type === "bar" ? 4 : 0
                     };
                 });
+
+            if (typeof Chart !== "function") {
+                renderUserSvgChart(definition, canvas, records);
+                return;
+            }
 
             userCharts.push(new Chart(canvas, {
                 type: definition.type,
@@ -1663,6 +2111,49 @@
                     "User-entered data could not be cleared from this browser.";
                 userDataStatus.classList.add("is-error");
                 console.error("Could not clear user-entered records:", error);
+            }
+        });
+    }
+
+    if (nextWeekCheckinButton) {
+        nextWeekCheckinButton.addEventListener("click", function () {
+            var records;
+            try {
+                records = readUserRecords();
+            } catch (error) {
+                userDataStatus.textContent =
+                    "Saved user data could not be read. Clear it before starting another check-in.";
+                userDataStatus.classList.add("is-error");
+                console.error("Could not read check-ins for next-week entry:", error);
+                return;
+            }
+            var participantRecords = records.filter(function (record) {
+                return String(record.participant_reference) ===
+                    String(activeUserParticipant);
+            });
+            var codeInput =
+                document.getElementById("participant_reference");
+            var weekInput =
+                document.getElementById("study_week");
+            if (codeInput && activeUserParticipant) {
+                codeInput.value = activeUserParticipant;
+            }
+            if (weekInput) {
+                var nextWeek = participantRecords.length
+                    ? Math.max.apply(
+                        null,
+                        participantRecords.map(weekNumber)
+                    ) + 1
+                    : 1;
+                if (nextWeek <= 6) {
+                    weekInput.value = "Week " + nextWeek;
+                }
+            }
+            if (form) {
+                form.scrollIntoView({behavior: "smooth", block: "start"});
+            }
+            if (weekInput) {
+                weekInput.focus({preventScroll: true});
             }
         });
     }

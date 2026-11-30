@@ -95,13 +95,60 @@ def predict_next_week_for_user(records: list[dict]) -> dict:
             re.search(r"\d+", record["study_week"]).group()
         ),
     )
-    prediction = model.predict(current_features)[0]
+    prediction = float(model.predict(current_features)[0])
+    model_factors = []
+    reference_values = metadata.get("feature_reference_values")
+    if isinstance(reference_values, dict):
+        for feature in feature_columns:
+            reference = reference_values.get(feature)
+            if reference is None or pd.isna(reference):
+                continue
+            altered = current_features.copy()
+            altered.loc[altered.index[0], feature] = reference
+            alternative_prediction = float(model.predict(altered)[0])
+            effect = prediction - alternative_prediction
+            if abs(effect) > 1e-8:
+                model_factors.append(
+                    {
+                        "feature": feature,
+                        "current_value": (
+                            float(current_features.iloc[0][feature])
+                            if pd.notna(current_features.iloc[0][feature])
+                            else None
+                        ),
+                        "training_reference_value": float(reference),
+                        "prediction_change_from_reference": effect,
+                        "absolute_sensitivity": abs(effect),
+                    }
+                )
+        model_factors.sort(
+            key=lambda factor: factor["absolute_sensitivity"],
+            reverse=True,
+        )
+    top_factors = model_factors[:5]
+    if top_factors:
+        explanation = (
+            "Top factors are one-at-a-time model sensitivities relative to "
+            "training-set feature medians. They describe model behavior, not "
+            "causal effects or guaranteed outcomes."
+        )
+    else:
+        explanation = (
+            "A prediction was produced, but this model has no stored reference "
+            "values for a feature-sensitivity explanation."
+        )
     return {
         "status": "predicted",
         "target": "next_week_ai_study_share",
-        "prediction": float(prediction),
+        "prediction": prediction,
         "based_on_week": latest_record["study_week"],
         "model_version": metadata.get("model_version"),
+        "model_type": metadata.get("model_type"),
+        "validation_status": metadata.get("validation_status"),
+        "validation_method": metadata.get("validation_method"),
+        "evaluation_metrics": metadata.get("evaluation_metrics"),
+        "explanation": explanation,
+        "model_factors": top_factors,
     }
 
 

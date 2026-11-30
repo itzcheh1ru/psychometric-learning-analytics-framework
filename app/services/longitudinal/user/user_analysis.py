@@ -121,8 +121,38 @@ def analyze_user_records(records: Iterable[dict]) -> dict:
             previous_valid_week = record["study_week"]
 
     latest = weekly[-1]
+    key_insight = None
+    insight_evidence = None
+    if latest["change_in_ai_study_share"] is not None:
+        change = latest["change_in_ai_study_share"]
+        previous_week = latest["previous_available_week"]
+        if change > 0:
+            key_insight = (
+                "Your AI-assisted study share increased compared with your "
+                "previous valid week while independent study share decreased."
+            )
+        elif change < 0:
+            key_insight = (
+                "Your AI-assisted study share decreased compared with your "
+                "previous valid week while independent study share increased."
+            )
+        else:
+            key_insight = (
+                "Your AI-assisted and independent study shares were unchanged "
+                "from your previous valid week."
+            )
+        insight_evidence = {
+            "current_week": latest["study_week"],
+            "previous_available_week": previous_week,
+            "ai_study_share_change_percentage_points": change,
+            "independent_study_share_change_percentage_points": (
+                latest["change_in_independent_study_share"]
+            ),
+        }
     return {
         "weekly": weekly,
+        "key_insight": key_insight,
+        "insight_evidence": insight_evidence,
         "latest": {
             "study_week": latest["study_week"],
             "total_study_hours": latest["total_study_hours"],
@@ -131,6 +161,14 @@ def analyze_user_records(records: Iterable[dict]) -> dict:
             "prompt_frequency": latest["prompt_frequency"],
             "change_in_ai_study_share": latest["change_in_ai_study_share"],
             "study_pattern_change": latest["study_pattern_change"],
+            "ai_study_hours": latest["ai_study_hours"],
+            "independent_study_hours": latest["independent_study_hours"],
+            "ai_sessions": latest["ai_sessions"],
+            "perceived_productivity": latest["perceived_productivity"],
+            "workload_pressure": latest["workload_pressure"],
+            "learning_activity": latest["learning_activity"],
+            "prompt_purpose": latest["prompt_purpose"],
+            "prompt_detail": latest["prompt_detail"],
         },
         "data_scope": "user_data",
         "research_training_data": False,

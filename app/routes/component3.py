@@ -37,6 +37,7 @@ from app.services.longitudinal.ml.model_registry import (
     ModelNotAvailableError,
     get_model_status,
 )
+from app.services.longitudinal.recommendations import generate_recommendations
 from app.services.longitudinal.user import (
     UserRecordValidationError,
     analyze_user_records,
@@ -195,6 +196,10 @@ def analyze_student_records():
             "status": "unavailable",
             "message": str(error),
         }
+    recommendation_profile = {
+        **profile,
+        "model_factors": prediction.get("model_factors", []),
+    }
     return jsonify({
         "status": "valid",
         "persistence": False,
@@ -202,6 +207,9 @@ def analyze_student_records():
         "data_scope": "user_data",
         "profile": profile,
         "prediction": prediction,
+        "recommendations": generate_recommendations(
+            recommendation_profile
+        ),
     }), 200
 
 

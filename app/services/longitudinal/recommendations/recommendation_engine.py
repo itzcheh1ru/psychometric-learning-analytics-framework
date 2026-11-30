@@ -1,6 +1,7 @@
 """Evaluate explicitly configured, explainable recommendation rules."""
 
 from app.services.longitudinal.recommendations.recommendation_rules import (
+    PERSONAL_REFLECTION_RULES,
     RECOMMENDATION_RULES,
     RecommendationRule,
 )
@@ -15,16 +16,17 @@ REQUIRED_EXPLANATION_FIELDS = {"title", "guidance", "evidence"}
 
 def generate_recommendations(
     student_profile: dict,
-    rules: tuple[RecommendationRule, ...] = RECOMMENDATION_RULES,
+    rules: tuple[RecommendationRule, ...] | None = None,
 ) -> list[dict]:
-    """Generate transparent recommendations without inventing default advice."""
-    if not rules:
-        raise RecommendationUnavailableError(
-            "No evidence-reviewed Component 3 recommendation rules are configured."
-        )
+    """Generate reflection prompts tied directly to this user's reported data."""
+    selected_rules = (
+        PERSONAL_REFLECTION_RULES + RECOMMENDATION_RULES
+        if rules is None
+        else rules
+    )
 
     recommendations = []
-    for rule in rules:
+    for rule in selected_rules:
         result = rule.evaluate(student_profile)
         if result is None:
             continue
@@ -40,6 +42,7 @@ def generate_recommendations(
                 "title": result["title"],
                 "guidance": result["guidance"],
                 "evidence": result["evidence"],
+                "basis": "personal self-reported data; reflective, not causal advice",
             }
         )
-    return recommendations
+    return recommendations[:3]
