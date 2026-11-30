@@ -34,6 +34,7 @@
         "component3.recommendationTracking.v1";
     var activeUserParticipant = null;
     var userCharts = [];
+    var instructorCharts = [];
 
 
     var REQUIRED_FIELDS = [
@@ -4643,6 +4644,355 @@
         }
     }
 
+    function clearInstructorCharts() {
+        instructorCharts.forEach(function (chart) {
+            chart.destroy();
+        });
+        instructorCharts = [];
+    }
+
+
+    function renderInstructorChart(canvasId, labels, datasets, type, statusText) {
+        var canvas = document.getElementById(canvasId);
+        if (!canvas) {
+            return;
+        }
+        var wrapper = canvas.parentElement;
+        var oldFallback = wrapper.querySelector(
+            ".c3-instructor-chart-fallback"
+        );
+        if (oldFallback) {
+            oldFallback.remove();
+        }
+        if (!labels.length || !window.Chart) {
+            var fallback = document.createElement("p");
+            fallback.className =
+                "c3-instructor-chart-fallback c3-chart-status";
+            fallback.textContent = !window.Chart
+                ? "Chart visualization is unavailable; aggregate values remain available in the cohort summary and insights."
+                : statusText;
+            wrapper.appendChild(fallback);
+            return;
+        }
+        instructorCharts.push(new Chart(canvas, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {position: "bottom"}
+                },
+                scales: type === "doughnut"
+                    ? {}
+                    : {
+                        y: {
+                            beginAtZero: true,
+                            max: type === "line" ? 100 : undefined,
+                            title: {
+                                display: true,
+                                text: type === "line"
+                                    ? "Cohort percentage"
+                                    : "Participants / percentage"
+                            }
+                        }
+                    }
+            }
+        }));
+    }
+
+
+    function renderInstructorMetrics(payload) {
+        var container = document.getElementById("instructorMetricCards");
+        if (!container) {
+            return;
+        }
+        container.replaceChildren();
+        var latestAvailable = (payload.weekly || []).filter(function (row) {
+            return row.status === "available";
+        }).slice(-1)[0];
+        var metrics = [
+            [
+                "Active students",
+                payload.active_students &&
+                    payload.active_students.status === "available"
+                    ? payload.active_students.value
+                    : "Suppressed (n < 5)"
+            ],
+            [
+                "Weekly average AI Study Share",
+                latestAvailable
+                    ? formatUserMetric(
+                        latestAvailable.average_ai_study_share.value,
+                        "%"
+                    )
+                    : "Suppressed / unavailable"
+            ],
+            [
+                "Weekly average Independent Study Share",
+                latestAvailable
+                    ? formatUserMetric(
+                        latestAvailable.average_independent_study_share.value,
+                        "%"
+                    )
+                    : "Suppressed / unavailable"
+            ],
+            [
+                "Average prompt frequency",
+                latestAvailable
+                    ? formatUserMetric(
+                        latestAvailable.average_prompt_frequency.value,
+                        " prompts"
+                    )
+                    : "Suppressed / unavailable"
+            ]
+        ];
+        metrics.forEach(function (metric) {
+            var card = document.createElement("div");
+            card.className = "c3-instructor-metric";
+            appendText(card, "span", "", metric[0]);
+            appendText(card, "strong", "", String(metric[1]));
+            container.appendChild(card);
+        });
+        if (!metrics.length) {
+            appendText(
+                container,
+                "p",
+                "",
+                "No aggregate metrics are available."
+            );
+        }
+    }
+
+
+    function renderInstructorDistribution(payloadKey, canvasId, payload, type) {
+        var distribution = payload[payloadKey] || {};
+        var categories = distribution.categories || [];
+        renderInstructorChart(
+            canvasId,
+            categories.map(function (item) { return item.category; }),
+            [{
+                label: "Participants (%)",
+                data: categories.map(function (item) {
+                    return item.percentage;
+                }),
+                backgroundColor: [
+                    "#6d4bb1", "#3b82f6", "#10b981", "#f59e0b",
+                    "#ef6b73", "#14b8a6", "#8b5cf6", "#f97316"
+                ]
+            }],
+            type,
+            distribution.message ||
+                "This cohort distribution is suppressed or unavailable."
+        );
+    }
+
+
+    async function loadInstructorDashboard() {
+        var status = document.getElementById("instructorDashboardStatus");
+        var weekFilter = document.getElementById("instructorWeekFilter");
+        if (!status || !weekFilter) {
+            return;
+        }
+        var params = new URLSearchParams();
+        [
+            ["week", "instructorWeekFilter"],
+            ["academic_year", "instructorYearFilter"],
+            ["faculty", "instructorFacultyFilter"],
+            ["programme", "instructorProgrammeFilter"]
+        ].forEach(function (filter) {
+            var control = document.getElementById(filter[1]);
+            if (control && control.value) {
+                params.set(filter[0], control.value);
+            }
+        });
+        try {
+            var response = await fetch(
+                "/api/component3/instructor/summary" +
+                    (params.toString() ? "?" + params.toString() : "")
+            );
+            var payload = await response.json();
+            if (!response.ok) {
+                throw new Error(
+                    payload.message || "Instructor summary request failed."
+                );
+            }
+
+            var filterOptions = payload.filters || {};
+            var options = filterOptions.options || {};
+            [
+                ["instructorWeekFilter", "study_week"],
+                ["instructorYearFilter", "academic_year"],
+                ["instructorFacultyFilter", "faculty"],
+                ["instructorProgrammeFilter", "programme"]
+            ].forEach(function (mapping) {
+                var control = document.getElementById(mapping[0]);
+                if (!control) {
+                    return;
+                }
+                var existing = control.value;
+                var placeholder = control.options[0].textContent;
+                control.replaceChildren();
+                var first = document.createElement("option");
+                first.value = "";
+                first.textContent = mapping[1] === "study_week"
+                    ? "All available weeks"
+                    : placeholder;
+                control.appendChild(first);
+                (options[mapping[1]] || []).forEach(function (value) {
+                    var option = document.createElement("option");
+                    option.value = String(value);
+                    option.textContent = mapping[1] === "study_week"
+                        ? "Week " + value
+                        : String(value);
+                    control.appendChild(option);
+                });
+                if (mapping[1] !== "study_week") {
+                    control.disabled = !(options[mapping[1]] || []).length;
+                    if (control.disabled) {
+                        control.options[0].textContent =
+                            mapping[1] === "academic_year"
+                                ? "Not available in current research data"
+                                : "Not available in current research data";
+                    }
+                }
+                if (existing && Array.from(control.options).some(function (option) {
+                    return option.value === existing;
+                })) {
+                    control.value = existing;
+                } else if (filterOptions.selected &&
+                    filterOptions.selected[mapping[1]] !== undefined) {
+                    control.value = String(
+                        filterOptions.selected[mapping[1]]
+                    );
+                }
+            });
+
+            renderInstructorMetrics(payload);
+            clearInstructorCharts();
+            var weekly = payload.weekly || [];
+            var chartRows = weekly.filter(function (row) {
+                return row.status === "available";
+            });
+            renderInstructorChart(
+                "instructorTrendChart",
+                chartRows.map(function (row) {
+                    return "Week " + row.study_week;
+                }),
+                [
+                    {
+                        label: "AI Study Share",
+                        data: chartRows.map(function (row) {
+                            return row.average_ai_study_share.status === "available"
+                                ? row.average_ai_study_share.value
+                                : null;
+                        }),
+                        borderColor: "#6d4bb1",
+                        backgroundColor: "rgba(109, 75, 177, 0.12)",
+                        tension: 0.25
+                    },
+                    {
+                        label: "Independent Study Share",
+                        data: chartRows.map(function (row) {
+                            return row.average_independent_study_share.status === "available"
+                                ? row.average_independent_study_share.value
+                                : null;
+                        }),
+                        borderColor: "#10b981",
+                        backgroundColor: "rgba(16, 185, 129, 0.12)",
+                        tension: 0.25
+                    }
+                ],
+                "line",
+                "Weekly trend values are suppressed when fewer than five participants have valid measures."
+            );
+            renderInstructorChart(
+                "instructorPromptFrequencyChart",
+                chartRows.map(function (row) {
+                    return "Week " + row.study_week;
+                }),
+                [{
+                    label: "Average prompts per student",
+                    data: chartRows.map(function (row) {
+                        return row.average_prompt_frequency.status === "available"
+                            ? row.average_prompt_frequency.value
+                            : null;
+                    }),
+                    backgroundColor: "rgba(59, 130, 246, 0.72)",
+                    borderColor: "#3b82f6",
+                    borderWidth: 1
+                }],
+                "bar",
+                "Prompt-frequency values are suppressed when fewer than five participants have valid measures."
+            );
+            var behavior = payload.behaviour_distribution || {};
+            var behaviorItems = behavior.categories || [];
+            renderInstructorChart(
+                "instructorBehaviorChart",
+                behaviorItems.map(function (item) {
+                    return item.category.replace(/_/g, " ");
+                }),
+                [{
+                    label: "Participants (%)",
+                    data: behaviorItems.map(function (item) {
+                        return item.percentage;
+                    }),
+                    backgroundColor: ["#6d4bb1", "#3b82f6", "#10b981"]
+                }],
+                "bar",
+                behavior.message ||
+                    "Behaviour distribution is suppressed until privacy thresholds are met."
+            );
+            renderInstructorDistribution(
+                "productivity_distribution",
+                "instructorProductivityChart",
+                payload,
+                "bar"
+            );
+            renderInstructorDistribution(
+                "workload_distribution",
+                "instructorWorkloadChart",
+                payload,
+                "doughnut"
+            );
+            renderInstructorDistribution(
+                "prompt_purpose_distribution",
+                "instructorPurposeChart",
+                payload,
+                "bar"
+            );
+
+            var insightList =
+                document.getElementById("instructorKeyInsights");
+            insightList.replaceChildren();
+            (payload.key_insights || []).forEach(function (insight) {
+                appendText(insightList, "li", "", insight);
+            });
+            if (filterOptions.unavailable &&
+                filterOptions.unavailable.length) {
+                status.textContent =
+                    "Academic year, faculty, and programme filters are unavailable because those fields are not present in the current canonical research data. All statistics are aggregate-only and use a minimum group size of " +
+                    payload.privacy.minimum_group_size + ".";
+            } else {
+                status.textContent =
+                    "Cohort dashboard loaded using aggregate-only statistics. Minimum group size: " +
+                    payload.privacy.minimum_group_size + ".";
+            }
+            if (payload.status === "suppressed") {
+                status.textContent +=
+                    " The selected cohort is below the privacy threshold; statistics are suppressed.";
+            }
+        } catch (error) {
+            status.textContent =
+                "Cohort dashboard could not be loaded: " + error.message;
+            status.classList.add("is-error");
+            console.error("Instructor Component 3 dashboard error:", error);
+        }
+    }
+
 
     /* ============================================================
        PART 10 — PAGE INITIALIZATION
@@ -4679,6 +5029,23 @@
             loadDataCoverage();
 
             renderUserDashboard();
+
+            loadInstructorDashboard();
+
+            [
+                "instructorWeekFilter",
+                "instructorYearFilter",
+                "instructorFacultyFilter",
+                "instructorProgrammeFilter"
+            ].forEach(function (id) {
+                var control = document.getElementById(id);
+                if (control) {
+                    control.addEventListener(
+                        "change",
+                        loadInstructorDashboard
+                    );
+                }
+            });
 
         }
     );

@@ -118,6 +118,84 @@
 
 </section>
 
+<section class="content-section c3-instructor-dashboard" aria-labelledby="instructorDashboardHeading">
+    <div class="content-section__header">
+        <p class="c3-data-scope c3-data-scope--research">RESEARCH DATA · COHORT AGGREGATES ONLY</p>
+        <h2 class="section-heading" id="instructorDashboardHeading">Instructor / Lecturer Cohort Dashboard</h2>
+        <p class="section-subheading">
+            Explore anonymised weekly cohort summaries. Participant-level records, names, email addresses, direct identifiers, and prompt text are not returned by this dashboard.
+        </p>
+    </div>
+    <div class="c3-instructor-filters" aria-label="Cohort filters">
+        <label for="instructorWeekFilter">Study week
+            <select id="instructorWeekFilter" class="form-select">
+                <option value="">All available weeks</option>
+            </select>
+        </label>
+        <label for="instructorYearFilter">Academic year
+            <select id="instructorYearFilter" class="form-select" disabled>
+                <option value="">Not available in current research data</option>
+            </select>
+        </label>
+        <label for="instructorFacultyFilter">Faculty
+            <select id="instructorFacultyFilter" class="form-select" disabled>
+                <option value="">Not available in current research data</option>
+            </select>
+        </label>
+        <label for="instructorProgrammeFilter">Programme
+            <select id="instructorProgrammeFilter" class="form-select" disabled>
+                <option value="">Not available in current research data</option>
+            </select>
+        </label>
+    </div>
+    <p id="instructorDashboardStatus" class="c3-chart-status" role="status" aria-live="polite">
+        Loading privacy-protected cohort summaries…
+    </p>
+    <p id="instructorPrivacyNote" class="c3-data-note">
+        Statistics are suppressed for groups smaller than five participants. Category distributions are additionally withheld if any reported category contains fewer than five participants.
+    </p>
+    <div id="instructorMetricCards" class="c3-instructor-metrics">
+        <div class="c3-instructor-metric"><span>Active students</span><strong>Loading…</strong></div>
+        <div class="c3-instructor-metric"><span>Weekly average AI Study Share</span><strong>Loading…</strong></div>
+        <div class="c3-instructor-metric"><span>Weekly average Independent Study Share</span><strong>Loading…</strong></div>
+        <div class="c3-instructor-metric"><span>Average prompt frequency</span><strong>Loading…</strong></div>
+    </div>
+    <div class="c3-instructor-chart-grid">
+        <section class="c3-chart-section" aria-labelledby="instructorTrendHeading">
+            <h3 id="instructorTrendHeading">Weekly AI-use trends</h3>
+            <div class="c3-chart-wrap"><canvas id="instructorTrendChart" aria-label="Weekly cohort average AI-assisted and independent study share"></canvas></div>
+        </section>
+        <section class="c3-chart-section" aria-labelledby="instructorPromptFrequencyHeading">
+            <h3 id="instructorPromptFrequencyHeading">Average prompt frequency by week</h3>
+            <div class="c3-chart-wrap"><canvas id="instructorPromptFrequencyChart" aria-label="Weekly average academic prompt frequency across the cohort"></canvas></div>
+        </section>
+        <section class="c3-chart-section" aria-labelledby="instructorBehaviorHeading">
+            <h3 id="instructorBehaviorHeading">Longitudinal behaviour patterns</h3>
+            <div class="c3-chart-wrap"><canvas id="instructorBehaviorChart" aria-label="Cohort percentages showing increasing, decreasing, or stable AI-assisted study"></canvas></div>
+        </section>
+    </div>
+    <div class="c3-instructor-chart-grid">
+        <section class="c3-chart-section" aria-labelledby="instructorProductivityHeading">
+            <h3 id="instructorProductivityHeading">Perceived productivity distribution</h3>
+            <div class="c3-chart-wrap"><canvas id="instructorProductivityChart" aria-label="Aggregate self-reported productivity categories"></canvas></div>
+        </section>
+        <section class="c3-chart-section" aria-labelledby="instructorWorkloadHeading">
+            <h3 id="instructorWorkloadHeading">Workload distribution</h3>
+            <div class="c3-chart-wrap"><canvas id="instructorWorkloadChart" aria-label="Aggregate workload categories"></canvas></div>
+        </section>
+        <section class="c3-chart-section" aria-labelledby="instructorPurposeHeading">
+            <h3 id="instructorPurposeHeading">Prompt-purpose distribution</h3>
+            <div class="c3-chart-wrap"><canvas id="instructorPurposeChart" aria-label="Aggregate prompt purpose categories"></canvas></div>
+        </section>
+    </div>
+    <section class="c3-student-section" aria-labelledby="instructorInsightHeading">
+        <h3 id="instructorInsightHeading" class="c3-student-section__title">Cohort-level key insights</h3>
+        <ul id="instructorKeyInsights" class="c3-instructor-insights">
+            <li>Insights will be shown only when aggregate cohort thresholds are met.</li>
+        </ul>
+    </section>
+</section>
+
 <section class="c3-chart-section" aria-labelledby="studyShareHeading">
     <h2 id="studyShareHeading">AI-Assisted vs Independent Study Share</h2>
     <p class="c3-chart-description">Weekly share of reported study hours completed with and without direct GenAI assistance. The lines show shares weighted by reported hours; tooltips also show the median share across participants so the pooled result can be compared with a typical participant.</p>

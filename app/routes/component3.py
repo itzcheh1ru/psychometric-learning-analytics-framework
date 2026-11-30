@@ -27,7 +27,10 @@ from app.services.longitudinal import (
     analysis_service,
     validate_weekly_record,
 )
-from app.services.longitudinal.instructor import get_aggregated_dashboard
+from app.services.longitudinal.instructor import (
+    InstructorDashboardFilterError,
+    get_aggregated_dashboard,
+)
 from app.services.longitudinal.ml.dataset_builder import get_training_readiness
 from app.services.longitudinal.ml.inference import (
     predict_next_week_for_user,
@@ -247,7 +250,19 @@ def predict_student():
 @api_component3_bp.route("/instructor/summary", methods=["GET"])
 def instructor_summary():
     """Return descriptive, aggregate-only research dashboard values."""
-    return jsonify(get_aggregated_dashboard()), 200
+    try:
+        dashboard = get_aggregated_dashboard(
+            week=request.args.get("week"),
+            academic_year=request.args.get("academic_year"),
+            faculty=request.args.get("faculty"),
+            programme=request.args.get("programme"),
+        )
+    except InstructorDashboardFilterError as error:
+        return jsonify({
+            "status": "invalid_filter",
+            "message": str(error),
+        }), 400
+    return jsonify(dashboard), 200
 
 
 @api_component3_bp.route("/status", methods=["GET"])

@@ -146,33 +146,21 @@ def test_student_analysis_is_isolated_and_returns_only_personal_summaries(client
 
 
 def test_instructor_summary_is_aggregate_only(client, monkeypatch):
+    import pandas as pd
+
     from app.services.longitudinal import instructor
 
     monkeypatch.setattr(
         instructor.instructor_dashboard.analysis_service,
-        "get_status",
-        lambda: {"participants": 12, "weeks": 2},
+        "get_dataset",
+        lambda: pd.DataFrame(),
     )
-    for method in (
-        "get_weekly_study_share",
-        "get_weekly_prompt_frequency",
-        "get_prompt_purposes",
-        "get_weekly_productivity",
-        "get_weekly_study_methods",
-        "get_weekly_workload_comparison",
-        "get_weekly_data_coverage",
-        "get_weekly_shift",
-    ):
-        monkeypatch.setattr(
-            instructor.instructor_dashboard.analysis_service,
-            method,
-            lambda: [],
-        )
 
     response = client.get("/api/component3/instructor/summary")
 
     assert response.status_code == 200
     body = response.get_json()
-    assert body["status"] == {"participants": 12, "weeks": 2}
+    assert body["status"] == "unavailable"
     assert "participant_reference" not in body
-    assert "study_share" in body
+    assert body["privacy"]["individual_records_included"] is False
+    assert body["privacy"]["minimum_group_size"] == 5

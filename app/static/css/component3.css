@@ -315,6 +315,82 @@
     line-height: 1.55;
 }
 
+.c3-instructor-dashboard {
+    border-top: 4px solid #6d4bb1;
+}
+
+.c3-instructor-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.8rem;
+    margin: 1rem 0;
+}
+
+.c3-instructor-filters label {
+    display: grid;
+    gap: 0.35rem;
+    color: #344054;
+    font-size: 0.83rem;
+    font-weight: 650;
+}
+
+.c3-instructor-filters select:disabled {
+    color: #98a2b3;
+    background: #f2f4f7;
+}
+
+.c3-instructor-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.8rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.c3-instructor-metric {
+    display: grid;
+    gap: 0.5rem;
+    min-height: 5.6rem;
+    padding: 1rem;
+    background: #fff;
+    border: 1px solid #e4e7ec;
+    border-radius: 0.75rem;
+}
+
+.c3-instructor-metric span {
+    color: #667085;
+    font-size: 0.8rem;
+}
+
+.c3-instructor-metric strong {
+    color: #344054;
+    font-size: 1.2rem;
+}
+
+.c3-instructor-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.c3-instructor-chart-grid .c3-chart-section {
+    min-width: 0;
+    margin: 0;
+}
+
+.c3-instructor-insights {
+    margin: 0;
+    padding-left: 1.3rem;
+    color: #475467;
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .c3-instructor-chart-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .c3-student-next-step {
     display: flex;
     align-items: center;
