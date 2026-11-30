@@ -648,10 +648,11 @@ def test_component3_page_contains_title(client):
 def test_component3_page_contains_separate_user_charts_and_save_form(client):
     """Component 3 separates browser-saved user charts from imported dataset charts."""
     data = client.get("/component3/").data
-    assert b"Your Weekly Data Charts" in data
+    assert b"Your Personal Study Dashboard" in data
+    assert b"Future Student Study Check-in" in data
     assert b"Clear my entered data" in data
     assert b"saved only in this browser" in data
-    assert b"Save Weekly Record" in data
+    assert b"Save Check-in" in data
 
 
 def test_component3_page_explains_repeat_week_requirement(client):

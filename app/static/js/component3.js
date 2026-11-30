@@ -5,7 +5,7 @@
  * Responsibilities:
  *   - Client-side validation for weekly study record inputs
  *   - Validate weekly records through /api/component3/validate-weekly-record
- *   - Save validated prototype records in browser-local storage
+ *   - Save validated user check-ins in browser-local storage
  *   - Render participant-specific charts separately from imported-dataset charts
  *   - Form reset
  *   - Load Component 3 analytical summary
@@ -28,6 +28,7 @@
        ============================================================ */
 
     var VALIDATE_URL = "/api/component3/validate-weekly-record";
+    var USER_ANALYSIS_URL = "/api/component3/student/analyze";
     var USER_RECORDS_KEY = "component3.userWeeklyRecords.v1";
     var activeUserParticipant = null;
     var userCharts = [];
@@ -36,7 +37,7 @@
     var REQUIRED_FIELDS = [
         {
             id: "participant_reference",
-            label: "Participant Reference ID",
+            label: "Your User Code",
             errorId: "ref_error"
         },
         {
@@ -75,7 +76,7 @@
     var FIELD_LABELS = {
 
         participant_reference:
-            "Participant Reference ID",
+            "Your User Code",
 
         study_week:
             "Study Week",
@@ -105,7 +106,16 @@
             "Workload / Deadline Pressure",
 
         prompt_detail:
-            "Self-Reported Prompt Detail Rating"
+            "Self-Reported Prompt Detail Rating",
+
+        ai_sessions:
+            "AI-supported study sessions",
+
+        other_prompt_purposes:
+            "Other prompt purposes",
+
+        follow_up_prompt_behaviour:
+            "Follow-up prompt behaviour"
 
     };
 
@@ -153,6 +163,9 @@
 
     var userDataStatus =
         document.getElementById("userDataStatus");
+
+    var userAnalysisResult =
+        document.getElementById("userAnalysisResult");
 
     var userParticipantTabs =
         document.getElementById("userParticipantTabs");
@@ -213,6 +226,125 @@
 
     }
 
+    function formatUserMetric(value, suffix) {
+        if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+            return "Not available";
+        }
+        return Number(value).toFixed(1) + (suffix || "");
+    }
+
+
+    function renderPersonalAnalysis(payload) {
+        if (!userAnalysisResult) {
+            return;
+        }
+        userAnalysisResult.replaceChildren();
+
+        var latest =
+            payload &&
+            payload.profile &&
+            payload.profile.latest;
+        if (!latest) {
+            var empty = document.createElement("p");
+            empty.className = "c3-user-data__empty";
+            empty.textContent =
+                "Personal analysis is not available for this check-in.";
+            userAnalysisResult.appendChild(empty);
+            return;
+        }
+
+        var grid = document.createElement("dl");
+        grid.className = "c3-user-analysis__grid";
+        [
+            ["Total study hours", formatUserMetric(latest.total_study_hours, " hours")],
+            ["AI Study Share", formatUserMetric(latest.ai_study_share, "%")],
+            ["Independent Study Share", formatUserMetric(latest.independent_study_share, "%")],
+            ["Prompt Frequency", formatUserMetric(latest.prompt_frequency, " prompts")],
+            [
+                "Change in AI Study Share",
+                latest.change_in_ai_study_share === null
+                    ? "Need a previous valid week"
+                    : formatUserMetric(latest.change_in_ai_study_share, " percentage points")
+            ],
+            [
+                "Study-pattern change",
+                latest.study_pattern_change === null
+                    ? "Need a previous valid week"
+                    : formatUserMetric(latest.study_pattern_change, " percentage points")
+            ]
+        ].forEach(function (item) {
+            var card = document.createElement("div");
+            card.className = "c3-user-analysis__metric";
+            var label = document.createElement("dt");
+            label.textContent = item[0];
+            var value = document.createElement("dd");
+            value.textContent = item[1];
+            card.appendChild(label);
+            card.appendChild(value);
+            grid.appendChild(card);
+        });
+        userAnalysisResult.appendChild(grid);
+
+        var prediction = payload.prediction || {};
+        var predictionCard = document.createElement("div");
+        predictionCard.className = "c3-user-analysis__prediction";
+        var predictionHeading = document.createElement("strong");
+        predictionHeading.textContent = "Next-week AI Study Share";
+        var predictionText = document.createElement("p");
+        if (prediction.status === "predicted") {
+            predictionText.textContent =
+                formatUserMetric(prediction.prediction, "%") +
+                " prediction for " +
+                prediction.based_on_week +
+                " to the following week.";
+        } else {
+            predictionText.textContent =
+                prediction.message ||
+                "Prediction is unavailable until a validated research model is registered.";
+        }
+        predictionCard.appendChild(predictionHeading);
+        predictionCard.appendChild(predictionText);
+        userAnalysisResult.appendChild(predictionCard);
+    }
+
+
+    function requestUserAnalysis(participantCode, records) {
+        if (!userAnalysisResult) {
+            return;
+        }
+        var participantRecords =
+            records.filter(function (record) {
+                return String(record.participant_reference) ===
+                    String(participantCode);
+            });
+        userAnalysisResult.textContent =
+            "Calculating your personal metrics and available prediction…";
+
+        fetch(USER_ANALYSIS_URL, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({records: participantRecords})
+        })
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    if (!response.ok) {
+                        throw new Error(
+                            data.message || "Personal analysis could not be calculated."
+                        );
+                    }
+                    return data;
+                });
+            })
+            .then(renderPersonalAnalysis)
+            .catch(function (error) {
+                userAnalysisResult.textContent =
+                    "Your check-in is saved locally, but personal analysis could not be loaded: " +
+                    error.message;
+                userAnalysisResult.classList.add("is-error");
+                console.error("User check-in analysis error:", error);
+            });
+    }
+
 
     function renderUserDashboard(selectedParticipant) {
 
@@ -246,9 +378,13 @@
             userParticipantTabs.replaceChildren();
             destroyUserCharts();
             userParticipantCharts.innerHTML =
-                '<p class="c3-user-data__empty">Save a weekly record below to create a participant tab and view its charts.</p>';
+                '<p class="c3-user-data__empty">Save a check-in below to create a user-code tab and view its charts.</p>';
             userDataStatus.textContent =
                 "No user-entered records saved in this browser yet.";
+            if (userAnalysisResult) {
+                userAnalysisResult.innerHTML =
+                    '<p class="c3-user-data__empty">Submit a check-in to see your personal analysis.</p>';
+            }
             return;
         }
 
@@ -337,7 +473,7 @@
 
         userDataStatus.textContent =
             participantCodes.length +
-            " participant " +
+            " user " +
             (participantCodes.length === 1 ? "code" : "codes") +
             " saved in this browser; showing " +
             participantRecords.length +
@@ -348,6 +484,7 @@
             ".";
 
         renderUserParticipantCharts(activeCode, participantRecords);
+        requestUserAnalysis(activeCode, records);
 
     }
 
@@ -359,7 +496,7 @@
 
         var title = document.createElement("h3");
         title.className = "subsection-heading";
-        title.textContent = "Weekly charts for " + participantCode;
+        title.textContent = "Weekly charts for user code " + participantCode;
         userParticipantCharts.appendChild(title);
 
         var note = document.createElement("p");
@@ -465,7 +602,7 @@
             canvas.setAttribute("role", "img");
             canvas.setAttribute(
                 "aria-label",
-                definition.title + " for participant " + participantCode
+                definition.title +                 " for user code " + participantCode
             );
             chartWrap.appendChild(canvas);
             card.appendChild(chartWrap);
@@ -582,6 +719,13 @@
                     group: "study"
                 },
                 {
+                    label: "AI-supported study sessions",
+                    value: record.ai_sessions === undefined
+                        ? "Not reported"
+                        : record.ai_sessions,
+                    group: "study"
+                },
+                {
                     label: "Academic prompts",
                     value: record.prompt_count,
                     group: "prompts"
@@ -614,6 +758,16 @@
                     value: record.prompt_detail === undefined
                         ? "Not reported"
                         : record.prompt_detail + " / 5",
+                    group: "additional"
+                },
+                {
+                    label: "Other prompt purposes",
+                    value: record.other_prompt_purposes || "Not reported",
+                    group: "additional"
+                },
+                {
+                    label: "Follow-up prompt behaviour",
+                    value: record.follow_up_prompt_behaviour || "Not reported",
                     group: "additional"
                 }
             ];
@@ -848,7 +1002,7 @@
 
 
                     if (
-                        isNaN(num) ||
+                        !Number.isFinite(num) ||
                         num < 0 ||
                         num > 168
                     ) {
@@ -882,7 +1036,8 @@
                         !Number.isInteger(
                             pCount
                         ) ||
-                        pCount < 0
+                        pCount < 0 ||
+                        pCount > 2000
                     ) {
 
                         showFieldError(
@@ -903,6 +1058,42 @@
             }
         );
 
+        var participantCode =
+            document.getElementById("participant_reference");
+        if (
+            participantCode &&
+            participantCode.value.trim() &&
+            !/^[A-Za-z0-9-]{1,20}$/.test(participantCode.value.trim())
+        ) {
+            showFieldError(
+                "ref_error",
+                "Use 1-20 letters, numbers, or hyphens only; do not enter personal identifiers."
+            );
+            participantCode.classList.add("input--error");
+            isValid = false;
+        }
+
+        var sessionsInput =
+            document.getElementById("ai_sessions");
+        if (sessionsInput && sessionsInput.value.trim()) {
+            var sessions = Number(sessionsInput.value);
+            if (
+                !Number.isInteger(sessions) ||
+                sessions < 0 ||
+                sessions > 2000
+            ) {
+                showFieldError(
+                    "ai_sessions_error",
+                    "AI-supported study sessions must be a whole number from 0 to 2000."
+                );
+                sessionsInput.classList.add("input--error");
+                isValid = false;
+            } else {
+                clearFieldError("ai_sessions_error", "ai_sessions");
+            }
+        } else if (sessionsInput) {
+            clearFieldError("ai_sessions_error", "ai_sessions");
+        }
 
         return isValid;
 
@@ -968,9 +1159,20 @@
             payload.study_methods = studyMethods;
         }
 
+        var otherPurposes =
+            Array.from(
+                document.getElementById("other_prompt_purposes").selectedOptions
+            ).map(function (option) {
+                return option.value;
+            });
+        if (otherPurposes.length > 0) {
+            payload.other_prompt_purposes = otherPurposes;
+        }
+
         [
             "perceived_productivity",
-            "workload_pressure"
+            "workload_pressure",
+            "follow_up_prompt_behaviour"
         ].forEach(function (field) {
             var value =
                 document.getElementById(field).value.trim();
@@ -985,6 +1187,12 @@
 
         if (promptDetail) {
             payload.prompt_detail = parseInt(promptDetail, 10);
+        }
+
+        var sessions =
+            document.getElementById("ai_sessions").value.trim();
+        if (sessions) {
+            payload.ai_sessions = parseInt(sessions, 10);
         }
 
         return payload;
@@ -1255,7 +1463,7 @@
                         true;
 
                     submitBtn.textContent =
-                        "Validating and saving…";
+                        "Checking and analyzing...";
 
                 }
 
@@ -1369,7 +1577,7 @@
                                 false;
 
                             submitBtn.textContent =
-                                "Save Weekly Record & Update Charts";
+                                "Save Check-in & View My Analysis";
 
                         }
 

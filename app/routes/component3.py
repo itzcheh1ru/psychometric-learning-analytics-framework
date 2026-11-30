@@ -29,7 +29,10 @@ from app.services.longitudinal import (
 )
 from app.services.longitudinal.instructor import get_aggregated_dashboard
 from app.services.longitudinal.ml.dataset_builder import get_training_readiness
-from app.services.longitudinal.ml.inference import predict_student_outcome
+from app.services.longitudinal.ml.inference import (
+    predict_next_week_for_user,
+    predict_student_outcome,
+)
 from app.services.longitudinal.ml.model_registry import (
     ModelNotAvailableError,
     get_model_status,
@@ -180,11 +183,25 @@ def analyze_student_records():
             "status": "invalid",
             "message": str(error),
         }), 400
+    try:
+        prediction = predict_next_week_for_user(data["records"])
+    except ModelNotAvailableError as error:
+        prediction = {
+            "status": "unavailable",
+            "message": str(error),
+        }
+    except ValueError as error:
+        prediction = {
+            "status": "unavailable",
+            "message": str(error),
+        }
     return jsonify({
         "status": "valid",
         "persistence": False,
         "research_training_data": False,
+        "data_scope": "user_data",
         "profile": profile,
+        "prediction": prediction,
     }), 200
 
 

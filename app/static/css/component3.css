@@ -101,6 +101,68 @@
     gap: 1rem;
 }
 
+.c3-data-scope {
+    display: inline-flex;
+    margin: 0 0 0.65rem;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.c3-data-scope--research {
+    color: #155e75;
+    background: #cffafe;
+}
+
+.c3-data-scope--user {
+    color: #5b21b6;
+    background: #ede9fe;
+}
+
+.c3-user-analysis {
+    margin: 1rem 0;
+}
+
+.c3-user-analysis__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+}
+
+.c3-user-analysis__metric {
+    padding: 1rem;
+    background: #ffffff;
+    border: 1px solid #e4e7ec;
+    border-radius: 0.8rem;
+}
+
+.c3-user-analysis__metric dt {
+    color: #667085;
+    font-size: 0.78rem;
+}
+
+.c3-user-analysis__metric dd {
+    margin: 0.35rem 0 0;
+    color: #344054;
+    font-size: 1.15rem;
+    font-weight: 750;
+}
+
+.c3-user-analysis__prediction {
+    margin-top: 0.85rem;
+    padding: 1rem;
+    color: #344054;
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 0.8rem;
+}
+
+.c3-user-analysis__prediction p {
+    margin: 0.35rem 0 0;
+}
+
 @media (max-width: 640px) {
     .form-row-2 {
         grid-template-columns: 1fr;

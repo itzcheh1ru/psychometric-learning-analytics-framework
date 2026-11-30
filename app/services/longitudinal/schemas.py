@@ -105,13 +105,16 @@ ACCEPTED_FIELDS: Set[str] = {
     "study_week",
     "ai_study_hours",
     "independent_study_hours",
+    "ai_sessions",
     "learning_activity",
     "prompt_count",
     "prompt_purpose",
+    "other_prompt_purposes",
     "study_methods",
     "perceived_productivity",
     "workload_pressure",
     "prompt_detail",
+    "follow_up_prompt_behaviour",
 }
 
 REQUIRED_FIELDS: Set[str] = {

@@ -28,6 +28,7 @@
 ================================================================ -->
 <section class="content-section" aria-labelledby="workflowHeading3">
     <div class="content-section__header">
+        <p class="c3-data-scope c3-data-scope--research">RESEARCH DATA</p>
         <h2 class="section-heading" id="workflowHeading3">Weekly Data Refresh</h2>
         <p class="section-subheading">
             Add each collected export beside the previous weekly files, rebuild the cleaned and feature datasets, then refresh this page. The pipeline reads all available weeks each time, so earlier weeks remain included.
@@ -77,7 +78,7 @@
             aria-live="polite"
         >{{ model_status.message }}</p>
         <p class="c3-data-note">
-            Model development is gated on completed REAL weekly research exports and participant-grouped evaluation. Student-entered records are not added to research training data.
+            This model is developed only from consented REAL research observations using forward, time-aware validation. Future Student Check-ins remain separate and never automatically retrain the research model.
         </p>
     </div>
 </section>
@@ -226,31 +227,32 @@
 ================================================================ -->
 <section class="content-section" aria-labelledby="formHeading3">
     <div class="content-section__header">
-        <h2 class="section-heading" id="formHeading3">Personalized Study Tracker</h2>
+        <p class="c3-data-scope c3-data-scope--user">USER DATA</p>
+        <h2 class="section-heading" id="formHeading3">Future Student Study Check-in</h2>
         <p class="section-subheading">
-            Save a weekly observation in this browser to build participant-specific charts. This does not modify the imported research dataset.
+            Enter what you did this week. Your study shares and week-to-week changes are calculated automatically; you do not need to work out any percentages.
         </p>
     </div>
 
     <div class="proto-notice" role="note">
-        <strong>Privacy protection:</strong> Use an anonymised research participant reference only (e.g. P0001). Do not enter names, student registration numbers, emails, or personal contact details.
+        <strong>Your data stays separate:</strong> Use a private user code (letters, numbers, and hyphens only). Check-ins are stored in this browser only, are not part of the research dataset, and are never used to retrain the research model. Do not enter your name, registration number, or email.
     </div>
 
     <form
         id="weeklyRecordForm"
         class="weekly-form"
         novalidate
-        aria-label="Weekly study record prototype input form"
+        aria-label="Future student weekly study check-in"
     >
 
         <!-- 1. Participant Reference & Week -->
         <fieldset class="form-fieldset">
-            <legend class="form-fieldset__legend">Participant Reference &amp; Study Week</legend>
+            <legend class="form-fieldset__legend">Your Code &amp; Study Week</legend>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="participant_reference">
-                        Participant Reference ID
+                        Your User Code
                         <span class="form-label__required" aria-hidden="true">*</span>
                     </label>
                     <input
@@ -258,7 +260,7 @@
                         id="participant_reference"
                         name="participant_reference"
                         class="form-input"
-                        placeholder="e.g. P0001"
+                        placeholder="e.g. learner-01"
                         maxlength="20"
                         autocomplete="off"
                         required
@@ -266,7 +268,7 @@
                         aria-describedby="ref_help ref_error"
                     />
                     <p class="form-help" id="ref_help">
-                        Use an anonymised research participant identifier only.
+                        Keep using the same private code for your own weekly check-ins in this browser.
                     </p>
                     <p class="form-error" id="ref_error" aria-live="polite" hidden></p>
                 </div>
@@ -346,6 +348,23 @@
                     </p>
                     <p class="form-error" id="ind_hours_error" aria-live="polite" hidden></p>
                 </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="ai_sessions">AI-supported study sessions</label>
+                <input
+                    type="number"
+                    id="ai_sessions"
+                    name="ai_sessions"
+                    class="form-input"
+                    min="0"
+                    max="2000"
+                    step="1"
+                    inputmode="numeric"
+                    aria-describedby="ai_sessions_help ai_sessions_error"
+                />
+                <p class="form-help" id="ai_sessions_help">Optional. Count separate study sessions where you used AI to support academic learning.</p>
+                <p class="form-error" id="ai_sessions_error" aria-live="polite" hidden></p>
             </div>
         </fieldset>
 
@@ -471,14 +490,32 @@
                         <option value="{{ rating }}">{{ rating }}</option>
                         {% endfor %}
                     </select>
+
+                    <label class="form-label" for="follow_up_prompt_behaviour">How often did you use follow-up prompts?</label>
+                    <select id="follow_up_prompt_behaviour" name="follow_up_prompt_behaviour" class="form-select">
+                        <option value="">— Not reported —</option>
+                        {% for value in ["Never", "Rarely", "Sometimes", "Often", "Very often"] %}
+                        <option value="{{ value }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="other_prompt_purposes">Other prompt purposes this week</label>
+                <select id="other_prompt_purposes" name="other_prompt_purposes" class="form-select" multiple size="4" aria-describedby="other_prompt_purposes_help">
+                    {% for purpose in prompt_purposes %}
+                    <option value="{{ purpose }}">{{ purpose }}</option>
+                    {% endfor %}
+                </select>
+                <p class="form-help" id="other_prompt_purposes_help">Optional. Select any additional purposes beyond your main prompt purpose.</p>
             </div>
         </fieldset>
 
         <!-- Actions -->
         <div class="form-actions">
             <button type="submit" class="btn btn--primary" id="validateWeeklyBtn">
-                Save Weekly Record &amp; Update Charts
+                Save Check-in &amp; View My Analysis
             </button>
             <button type="button" class="btn btn--outline" id="resetWeeklyBtn">
                 Reset Form
@@ -490,9 +527,10 @@
 
 <section class="content-section c3-user-data" aria-labelledby="userDataHeading3">
     <div class="content-section__header">
-        <h2 class="section-heading" id="userDataHeading3">Your Weekly Data Charts</h2>
+        <p class="c3-data-scope c3-data-scope--user">USER DATA ONLY</p>
+        <h2 class="section-heading" id="userDataHeading3">Your Personal Study Dashboard</h2>
         <p class="section-subheading">
-            Charts here use only records submitted through the form below. They are separate from the imported-dataset charts above.
+            Personal metrics, changes, and charts below use only the weekly check-ins saved in this browser.
         </p>
     </div>
     <div class="c3-user-data__toolbar">
@@ -503,13 +541,16 @@
             Clear my entered data
         </button>
     </div>
+    <div id="userAnalysisResult" class="c3-user-analysis" role="region" aria-label="Personalised check-in analysis" aria-live="polite">
+        <p class="c3-user-data__empty">Submit a check-in to see your automatically calculated study shares and personal analysis.</p>
+    </div>
     <p class="c3-data-note">
-        User-entered records are saved only in this browser and are not uploaded to the research dataset or shared with other browsers. Do not enter names or other identifying details. Clearing removes only these browser-saved records.
+        USER DATA is saved only in this browser and is not uploaded to, mixed with, or used to retrain the RESEARCH DATA model. Clearing removes only these browser-saved check-ins.
     </p>
-    <div id="userParticipantTabs" class="c3-user-data__tabs" role="tablist" aria-label="Participant data" hidden></div>
+    <div id="userParticipantTabs" class="c3-user-data__tabs" role="tablist" aria-label="User check-in codes" hidden></div>
     <div id="userParticipantCharts" class="c3-user-data__charts" role="tabpanel" aria-live="polite">
         <p class="c3-user-data__empty">
-            Save a weekly record below to create a participant tab and view its charts.
+            Save a check-in below to create a user-code tab and view its charts.
         </p>
     </div>
 </section>
@@ -532,7 +573,7 @@
     <div id="validationSuccessBlock" hidden>
         <div class="validation-success-banner" role="status">
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            Weekly record saved in this browser and participant charts updated.
+            Check-in saved in this browser. Your personalised analysis is shown in USER DATA.
         </div>
 
         <h3 class="subsection-heading">Saved Weekly Record</h3>
@@ -575,7 +616,7 @@
     <div id="validationErrorBlock" hidden>
         <div class="validation-error-banner" role="alert">
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-            Weekly record validation failed. Please address the errors below.
+            Check-in validation failed. Please address the errors below.
         </div>
         <ul class="error-list" id="weeklyErrorList" aria-live="assertive"></ul>
     </div>

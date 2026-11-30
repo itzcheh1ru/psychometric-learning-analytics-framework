@@ -16,8 +16,12 @@ Validates:
 Status: Prototype – data collection in progress.
 """
 
+from math import isfinite
 from typing import Any, Dict, List, Optional
 
+from app.services.longitudinal.schema_normalization import (
+    FOLLOW_UP_BEHAVIOUR_VALUES,
+)
 from app.services.longitudinal.schemas import (
     ACCEPTED_FIELDS,
     ALLOWED_WEEKS,
@@ -120,7 +124,9 @@ def validate_weekly_record(data: Any) -> ValidationResult:
         errors.append("AI-assisted study hours must be a valid number.")
     else:
         ai_hours = float(raw_ai_hours)
-        if ai_hours < MIN_STUDY_HOURS:
+        if not isfinite(ai_hours):
+            errors.append("AI-assisted study hours must be finite.")
+        elif ai_hours < MIN_STUDY_HOURS:
             errors.append("AI-assisted study hours cannot be negative.")
         elif ai_hours > MAX_STUDY_HOURS:
             errors.append(
@@ -135,7 +141,9 @@ def validate_weekly_record(data: Any) -> ValidationResult:
         errors.append("Independent study hours must be a valid number.")
     else:
         ind_hours = float(raw_ind_hours)
-        if ind_hours < MIN_STUDY_HOURS:
+        if not isfinite(ind_hours):
+            errors.append("Independent study hours must be finite.")
+        elif ind_hours < MIN_STUDY_HOURS:
             errors.append("Independent study hours cannot be negative.")
         elif ind_hours > MAX_STUDY_HOURS:
             errors.append(
@@ -165,6 +173,18 @@ def validate_weekly_record(data: Any) -> ValidationResult:
         else:
             sanitized["prompt_count"] = raw_prompts
 
+    if "ai_sessions" in data:
+        raw_sessions = data["ai_sessions"]
+        if isinstance(raw_sessions, bool) or not isinstance(raw_sessions, int):
+            errors.append("AI-supported study sessions must be an integer count.")
+        elif raw_sessions < MIN_PROMPT_COUNT or raw_sessions > MAX_PROMPT_COUNT:
+            errors.append(
+                "AI-supported study sessions must be between "
+                f"{MIN_PROMPT_COUNT} and {MAX_PROMPT_COUNT} per week."
+            )
+        else:
+            sanitized["ai_sessions"] = raw_sessions
+
     # 9. Validate Prompt Purpose
     raw_purpose = data["prompt_purpose"]
     if not isinstance(raw_purpose, str) or raw_purpose.strip() not in PROMPT_PURPOSES:
@@ -191,6 +211,27 @@ def validate_weekly_record(data: Any) -> ValidationResult:
             sanitized["study_methods"] = list(dict.fromkeys(
                 method.strip() for method in raw_methods
             ))
+
+    if "other_prompt_purposes" in data:
+        raw_other_purposes = data["other_prompt_purposes"]
+        if (
+            not isinstance(raw_other_purposes, list)
+            or any(
+                not isinstance(purpose, str)
+                or purpose.strip() not in PROMPT_PURPOSES
+                for purpose in raw_other_purposes
+            )
+        ):
+            errors.append(
+                "Other prompt purposes must be a list of accepted categories."
+            )
+        else:
+            sanitized["other_prompt_purposes"] = ";".join(
+                dict.fromkeys(
+                    purpose.strip()
+                    for purpose in raw_other_purposes
+                )
+            )
 
     if "perceived_productivity" in data:
         raw_productivity = data["perceived_productivity"]
@@ -223,6 +264,16 @@ def validate_weekly_record(data: Any) -> ValidationResult:
             errors.append("Prompt detail must be an integer rating from 1 to 5.")
         else:
             sanitized["prompt_detail"] = raw_detail
+
+    if "follow_up_prompt_behaviour" in data:
+        raw_follow_up = data["follow_up_prompt_behaviour"]
+        if (
+            not isinstance(raw_follow_up, str)
+            or raw_follow_up.strip() not in FOLLOW_UP_BEHAVIOUR_VALUES
+        ):
+            errors.append("Invalid follow-up prompt behaviour rating.")
+        else:
+            sanitized["follow_up_prompt_behaviour"] = raw_follow_up.strip()
 
     if errors:
         return ValidationResult(is_valid=False, errors=errors)

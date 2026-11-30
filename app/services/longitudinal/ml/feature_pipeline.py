@@ -143,6 +143,22 @@ def _week_number(value) -> int | None:
     return int(match.group()) if match else None
 
 
+def _category_values(value) -> list[str]:
+    if isinstance(value, (list, tuple, set)):
+        return [
+            str(item).strip()
+            for item in value
+            if item is not None and str(item).strip()
+        ]
+    if pd.isna(value) or not str(value).strip():
+        return []
+    return [
+        item.strip()
+        for item in str(value).split(";")
+        if item.strip()
+    ]
+
+
 class Component3FeaturePipeline:
     """Apply one frozen, deterministic transformation to research or user data."""
 
@@ -241,15 +257,7 @@ class Component3FeaturePipeline:
                     main_values = (
                         [] if pd.isna(main) or not main else [str(main)]
                     )
-                    other_categories = (
-                        []
-                        if pd.isna(other_values) or not str(other_values).strip()
-                        else [
-                            item.strip()
-                            for item in str(other_values).split(";")
-                            if item.strip()
-                        ]
-                    )
+                    other_categories = _category_values(other_values)
                     values.append(main_values + other_categories)
                 is_missing = [
                     (
@@ -268,17 +276,11 @@ class Component3FeaturePipeline:
             else:
                 raw_values = self._series(engineered, input_field)
                 values = [
-                    []
-                    if pd.isna(value) or not str(value).strip()
-                    else [
-                        item.strip()
-                        for item in str(value).split(";")
-                        if item.strip()
-                    ]
+                    _category_values(value)
                     for value in raw_values
                 ]
                 is_missing = [
-                    pd.isna(value) or not str(value).strip()
+                    not _category_values(value)
                     for value in raw_values
                 ]
 
