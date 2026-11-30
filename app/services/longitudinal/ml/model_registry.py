@@ -51,74 +51,103 @@ def load_registered_model():
     return joblib.load(MODEL_FILE), metadata
 
 
-def register_validated_model(model, metadata: dict) -> None:
-    """Persist only an explicitly approved candidate with grouped-CV evidence.
-
-    Research owners must make the model-selection decision; this registry does
-    not infer acceptable performance thresholds or select a champion itself.
-    """
+def register_validated_model(
+    model,
+    metadata: dict,
+    *,
+    model_file: Path = MODEL_FILE,
+    metadata_file: Path = MODEL_METADATA_FILE,
+) -> None:
+    """Persist only a candidate that passed temporal and baseline validation."""
     required_fields = {
         "model_version",
+        "target_name",
         "target_column",
+        "feature_names",
         "feature_columns",
-        "selection_rationale",
+        "preprocessing_version",
+        "model_type",
+        "training_data_version",
+        "validation_method",
+        "evaluation_metrics",
+        "training_timestamp",
+        "number_of_participants",
+        "number_of_student_week_pairs",
         "validation_status",
-        "evaluation",
+        "validation",
     }
     missing_fields = required_fields - set(metadata)
     if missing_fields:
         raise ValueError(
             f"Model metadata is missing required fields: {sorted(missing_fields)}."
         )
-    if metadata["validation_status"] != "approved":
+    if metadata["validation_status"] != "passed":
         raise ValueError(
-            "Only a research-owner-approved model can be registered."
+            "Only a candidate that passed rolling-origin validation can be registered."
         )
-    evaluation = metadata["evaluation"]
+    validation = metadata["validation"]
+    evaluation = validation.get("candidates", {}).get(metadata["model_type"])
+    baseline = validation.get("baseline_metrics", {})
     if (
-        not isinstance(evaluation, dict)
-        or not evaluation.get("participant_grouped")
-        or evaluation.get("fold_count", 0) < 2
-        or not evaluation.get("fold_scores")
+        not validation.get("reliability", {}).get("sufficient")
+        or not isinstance(evaluation, dict)
+        or evaluation.get("fold_count", 0) < 3
+        or not evaluation.get("all_folds_meet_participant_minimum")
+        or not isinstance(baseline, dict)
+        or any(
+            evaluation.get(metric) is None or baseline.get(metric) is None
+            for metric in ("mae", "rmse", "r2")
+        )
+        or evaluation["mae"] > baseline["mae"]
+        or evaluation["rmse"] > baseline["rmse"]
+        or evaluation["r2"] < baseline["r2"]
+        or not any(
+            evaluation[metric] < baseline[metric]
+            for metric in ("mae", "rmse", "r2")
+        )
     ):
         raise ValueError(
-            "Model registration requires participant-grouped evaluation evidence."
+            "Model registration requires reliable rolling-origin evidence that "
+            "is no worse than the persistence baseline on MAE, RMSE, and R²."
         )
     if (
         not isinstance(metadata["feature_columns"], list)
         or not metadata["feature_columns"]
+        or metadata["feature_columns"] != metadata["feature_names"]
         or metadata["target_column"] in metadata["feature_columns"]
+        or metadata["target_name"] != metadata["target_column"]
     ):
         raise ValueError(
             "Model metadata must define predictors separately from its target."
         )
 
-    MODEL_FILE.parent.mkdir(parents=True, exist_ok=True)
+    model_file.parent.mkdir(parents=True, exist_ok=True)
+    metadata_file.parent.mkdir(parents=True, exist_ok=True)
     model_temp_path = None
     metadata_temp_path = None
     try:
         with NamedTemporaryFile(
-            dir=MODEL_FILE.parent,
+            dir=model_file.parent,
             suffix=".joblib.tmp",
             delete=False,
-        ) as model_file:
-            model_temp_path = Path(model_file.name)
+        ) as model_stream:
+            model_temp_path = Path(model_stream.name)
         with NamedTemporaryFile(
             mode="w",
             encoding="utf-8",
-            dir=MODEL_METADATA_FILE.parent,
+            dir=metadata_file.parent,
             suffix=".json.tmp",
             delete=False,
-        ) as metadata_file:
-            metadata_temp_path = Path(metadata_file.name)
+        ) as metadata_stream:
+            metadata_temp_path = Path(metadata_stream.name)
 
         joblib.dump(model, model_temp_path)
         metadata_temp_path.write_text(
             json.dumps(metadata, indent=2, allow_nan=False) + "\n",
             encoding="utf-8",
         )
-        model_temp_path.replace(MODEL_FILE)
-        metadata_temp_path.replace(MODEL_METADATA_FILE)
+        model_temp_path.replace(model_file)
+        metadata_temp_path.replace(metadata_file)
     finally:
         for temporary_path in (model_temp_path, metadata_temp_path):
             if temporary_path is not None and temporary_path.exists():

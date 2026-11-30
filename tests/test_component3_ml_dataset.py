@@ -9,6 +9,9 @@ from app.services.longitudinal.ml.dataset_builder import (
     _build_observed_week_pairs,
     build_longitudinal_dataset,
 )
+from app.services.longitudinal.ml.feature_pipeline import (
+    Component3FeaturePipeline,
+)
 
 
 def weekly_observations():
@@ -117,6 +120,31 @@ def test_duplicate_participant_week_is_rejected_as_ambiguous():
 
     with pytest.raises(ValueError, match="duplicate participant-week"):
         _build_observed_week_pairs(records)
+
+
+def test_future_week_values_do_not_change_current_week_features():
+    original = weekly_observations()
+    changed_future = original.copy()
+    changed_future.loc[
+        (changed_future["participant_reference"] == "P1")
+        & (changed_future["study_week"] == 2),
+        ["ai_study_hours", "independent_study_hours", "prompt_count"],
+    ] = [9, 1, 100]
+
+    original_pairs, _ = _build_observed_week_pairs(original)
+    changed_pairs, _ = _build_observed_week_pairs(changed_future)
+    original_current = original_pairs.loc[
+        original_pairs["current_study_week"] == 1
+    ].iloc[0]
+    changed_current = changed_pairs.loc[
+        changed_pairs["current_study_week"] == 1
+    ].iloc[0]
+    feature_names = Component3FeaturePipeline().feature_names
+
+    assert original_current[feature_names].equals(
+        changed_current[feature_names]
+    )
+    assert original_current[TARGET_COLUMN] != changed_current[TARGET_COLUMN]
 
 
 def test_dataset_builder_writes_pair_report_and_pending_status(

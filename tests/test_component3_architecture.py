@@ -6,7 +6,7 @@ from app.services.longitudinal.ml.dataset_builder import (
 )
 
 
-def test_training_readiness_requires_four_consecutive_real_weeks(
+def test_training_readiness_requires_five_consecutive_real_weeks(
     monkeypatch,
     tmp_path,
 ):
@@ -20,6 +20,7 @@ def test_training_readiness_requires_four_consecutive_real_weeks(
 
     assert readiness["available_weeks"] == [1, 2, 4, 5]
     assert readiness["completed_weeks"] == [1, 2]
+    assert readiness["minimum_completed_weeks"] == 5
     assert readiness["training_ready"] is False
     assert readiness["message"] == (
         "Model training is pending until sufficient REAL longitudinal "
