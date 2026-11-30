@@ -1575,6 +1575,27 @@
     }
 
 
+    async function loadModelStatus() {
+        var status = document.getElementById("c3-model-status");
+        if (!status) {
+            return;
+        }
+
+        try {
+            var response = await fetch("/api/component3/model-status");
+            if (!response.ok) {
+                throw new Error("Model status API returned " + response.status);
+            }
+            var data = await response.json();
+            status.textContent = data.message;
+        } catch (error) {
+            status.textContent = "Research model readiness could not be loaded.";
+            status.classList.add("is-error");
+            console.error("Component 3 model status error:", error);
+        }
+    }
+
+
     /* ============================================================
        PART 7 — AI STUDY SHARE CHART
        ============================================================ */
@@ -3430,6 +3451,7 @@
              */
 
             loadComponent3Summary();
+            loadModelStatus();
 
             loadStudyShareChart();
 

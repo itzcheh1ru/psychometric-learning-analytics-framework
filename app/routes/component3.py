@@ -27,6 +27,17 @@ from app.services.longitudinal import (
     analysis_service,
     validate_weekly_record,
 )
+from app.services.longitudinal.instructor import get_aggregated_dashboard
+from app.services.longitudinal.ml.dataset_builder import get_training_readiness
+from app.services.longitudinal.ml.inference import predict_student_outcome
+from app.services.longitudinal.ml.model_registry import (
+    ModelNotAvailableError,
+    get_model_status,
+)
+from app.services.longitudinal.user import (
+    UserRecordValidationError,
+    analyze_user_records,
+)
 
 component3_bp = Blueprint("component3", __name__, url_prefix="/component3")
 api_component3_bp = Blueprint("api_component3", __name__, url_prefix="/api/component3")
@@ -53,6 +64,7 @@ def index():
         workload_pressures=sorted(WORKLOAD_PRESSURES),
         indicators=BEHAVIOURAL_INDICATORS,
         specification=LONGITUDINAL_SPECIFICATION,
+        model_status=get_model_status(),
     )
 
 
@@ -146,6 +158,73 @@ def data_coverage():
     )
 
 
+@api_component3_bp.route("/model-status", methods=["GET"])
+def model_status():
+    """Report real-week readiness and registered Component 3 model status."""
+    return jsonify(get_model_status()), 200
+
+
+@api_component3_bp.route("/student/analyze", methods=["POST"])
+def analyze_student_records():
+    """Analyze submitted student records without persisting or training on them."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("records"), list):
+        return jsonify({
+            "status": "invalid",
+            "message": "Request body must contain a records array.",
+        }), 400
+    try:
+        profile = analyze_user_records(data["records"])
+    except UserRecordValidationError as error:
+        return jsonify({
+            "status": "invalid",
+            "message": str(error),
+        }), 400
+    return jsonify({
+        "status": "valid",
+        "persistence": False,
+        "research_training_data": False,
+        "profile": profile,
+    }), 200
+
+
+@api_component3_bp.route("/student/predict", methods=["POST"])
+def predict_student():
+    """Predict only through a registered model; never save submitted inputs."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("features"), dict):
+        return jsonify({
+            "status": "invalid",
+            "message": "Request body must contain a features object.",
+        }), 400
+    try:
+        prediction = predict_student_outcome(data["features"])
+    except ModelNotAvailableError as error:
+        return jsonify({
+            "status": "unavailable",
+            "message": str(error),
+            "persistence": False,
+            "research_training_data": False,
+        }), 503
+    except ValueError as error:
+        return jsonify({
+            "status": "invalid",
+            "message": str(error),
+        }), 400
+    return jsonify({
+        "status": "predicted",
+        "persistence": False,
+        "research_training_data": False,
+        **prediction,
+    }), 200
+
+
+@api_component3_bp.route("/instructor/summary", methods=["GET"])
+def instructor_summary():
+    """Return descriptive, aggregate-only research dashboard values."""
+    return jsonify(get_aggregated_dashboard()), 200
+
+
 @api_component3_bp.route("/status", methods=["GET"])
 def status():
     """
@@ -154,7 +233,11 @@ def status():
     Response:
         200 JSON – pipeline status metadata.
     """
-    return jsonify(analysis_service.get_status()), 200
+    return jsonify({
+        **analysis_service.get_status(),
+        "research_model": get_model_status(),
+        "available_real_weeks": get_training_readiness()["available_weeks"],
+    }), 200
 
 
 @api_component3_bp.route("/specification", methods=["GET"])

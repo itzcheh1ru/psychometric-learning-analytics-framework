@@ -126,7 +126,7 @@ def test_weekly_import_requires_consent_and_normalizes_survey_categories(
     assert result.iloc[0]["other_prompt_purposes"] == (
         "Writing support;Exam revision"
     )
-    assert result.iloc[0]["study_methods"] == "Reading"
+    assert result.iloc[0]["study_methods"] == "Reading textbooks/notes"
 
 
 def test_weekly_import_fails_closed_when_consent_question_is_missing(monkeypatch):

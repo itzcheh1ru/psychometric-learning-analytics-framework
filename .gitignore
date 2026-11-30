@@ -54,6 +54,9 @@ models/*.joblib
 models/*.h5
 models/*.pt
 models/*.onnx
+models/component3/*.joblib
+reports/component3/*
+!reports/component3/.gitkeep
 
 # ---------- OS / System ----------
 .DS_Store
