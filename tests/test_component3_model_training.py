@@ -109,7 +109,12 @@ def test_training_pipeline_rejects_nonconsecutive_target_weeks():
         run_training_pipeline(dataset)
 
 
-def test_validated_candidate_is_saved_with_required_metadata(tmp_path):
+def test_validated_candidate_is_saved_with_required_metadata(
+    monkeypatch,
+    tmp_path,
+):
+    from app.services.longitudinal.ml import model_registry
+
     model_file = tmp_path / "best_model.joblib"
     metadata_file = tmp_path / "model_metadata.json"
     report_file = tmp_path / "model_comparison_report.json"
@@ -138,6 +143,21 @@ def test_validated_candidate_is_saved_with_required_metadata(tmp_path):
     assert metadata["training_timestamp"]
     assert metadata["feature_explanations"]["status"] == "available"
     assert metadata["feature_explanations"]["features"]
+
+    monkeypatch.setattr(model_registry, "MODEL_FILE", model_file)
+    monkeypatch.setattr(model_registry, "MODEL_METADATA_FILE", metadata_file)
+    monkeypatch.setattr(
+        model_registry,
+        "_valid_observed_weeks",
+        lambda: [1, 2, 3, 4, 5],
+    )
+    loaded_model, loaded_metadata = model_registry.load_registered_model()
+
+    prediction = loaded_model.predict(
+        dataset[Component3FeaturePipeline().feature_names].iloc[[0]]
+    )
+    assert len(prediction) == 1
+    assert loaded_metadata["model_version"] == metadata["model_version"]
 
 
 def test_reproducible_command_writes_pending_artifacts_without_model_claim(

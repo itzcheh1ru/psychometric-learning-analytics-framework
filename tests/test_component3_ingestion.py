@@ -6,6 +6,7 @@ import pytest
 
 from app.services.longitudinal import prepare_dataset
 from app.services.longitudinal.data_quality import validate_dataset
+from app.services.longitudinal.ml.dataset_builder import available_real_weeks
 from app.services.longitudinal.schema_normalization import (
     SchemaNormalizationError,
     normalize_week_export,
@@ -230,6 +231,109 @@ def test_build_dataset_writes_quality_report_and_preserves_original_files(
     assert report["records_per_week"]["Week 1"]["valid_records"] == 1
     assert week_one_path.read_bytes() == b"week-one-source"
     assert week_two_path.read_bytes() == b"week-two-source"
+
+
+def test_available_real_weeks_discovers_only_present_real_exports(tmp_path):
+    for filename in (
+        "Week_01_REAL.xlsx",
+        "Week_02_REAL.xlsx",
+        "Week_04_REAL.xlsx",
+        "Week_06_REAL.xlsx",
+        "Week_03_SYNTHETIC.xlsx",
+        "Week_07_REAL.xlsx",
+    ):
+        (tmp_path / filename).touch()
+
+    assert available_real_weeks(tmp_path) == [1, 2, 4, 6]
+
+
+def test_build_dataset_ingests_future_weeks_with_variable_schemas(
+    monkeypatch,
+    tmp_path,
+):
+    raw_dir = tmp_path / "raw"
+    processed_dir = tmp_path / "processed"
+    report_dir = tmp_path / "reports" / "component3"
+    raw_dir.mkdir()
+    processed_dir.mkdir()
+    exports = {}
+    for week in range(1, 7):
+        source_path = raw_dir / f"Week_{week:02d}_REAL.xlsx"
+        source_path.write_bytes(f"original-week-{week}".encode("ascii"))
+        row = {
+            "Participant code": (
+                " p 0042 " if week == 1 else "p0042"
+            ),
+            "Email": "not-retained@example.invalid",
+            "Name": "Not retained",
+            "Response ID": f"raw-{week}",
+        }
+        if week == 1:
+            row[prepare_dataset.CONSENT_COLUMN] = "Yes, I agree"
+            row.update(
+                {
+                    "AI-assisted study hours": week,
+                    "Independent study hours": 10 - week,
+                    "Main learning activity": "Concept learning",
+                    "Academic prompt count": week,
+                    "Primary prompt purpose": "Concept explanation",
+                }
+            )
+        elif week % 2:
+            row.update(
+                {
+                    "Hours studied with AI assistance this week": week,
+                    (
+                        "Hours studied independently without GenAI assistance "
+                        "this week"
+                    ): 10 - week,
+                    "Main academic activity this week": "Concept learning",
+                    "Academic GenAI prompt count this week": week,
+                    "Main purpose of academic GenAI prompts this week": (
+                        "Concept explanation"
+                    ),
+                }
+            )
+        else:
+            row.update(
+                {
+                    "GenAI-assisted study hours": week,
+                    "Independent study hours": 10 - week,
+                    "Main learning activity": "Concept learning",
+                    "Academic prompt count": week,
+                    "Primary prompt purpose": "Concept explanation",
+                }
+            )
+        exports[source_path.name] = pd.DataFrame([row])
+
+    monkeypatch.setattr(prepare_dataset, "RAW_DIR", raw_dir)
+    monkeypatch.setattr(prepare_dataset, "PROCESSED_DIR", processed_dir)
+    monkeypatch.setattr(
+        prepare_dataset,
+        "QUALITY_REPORT_FILE",
+        report_dir / "data_quality_report.json",
+    )
+    monkeypatch.setattr(
+        prepare_dataset.pd,
+        "read_excel",
+        lambda path: exports[Path(path).name].copy(),
+    )
+
+    result = prepare_dataset.build_dataset()
+    report = json.loads(
+        (report_dir / "data_quality_report.json").read_text(encoding="utf-8")
+    )
+
+    assert result["study_week"].tolist() == [1, 2, 3, 4, 5, 6]
+    assert result["participant_reference"].tolist() == ["P0042"] * 6
+    assert result["ai_study_hours"].tolist() == [1, 2, 3, 4, 5, 6]
+    assert report["available_weeks"] == [1, 2, 3, 4, 5, 6]
+    assert report["repeated_participants"] == 1
+    assert not {"Email", "Name", "Response ID"}.intersection(result.columns)
+    for week in range(1, 7):
+        assert (
+            raw_dir / f"Week_{week:02d}_REAL.xlsx"
+        ).read_bytes() == f"original-week-{week}".encode("ascii")
 
 
 def test_canonical_validator_checks_categories_ranges_and_uniqueness():
