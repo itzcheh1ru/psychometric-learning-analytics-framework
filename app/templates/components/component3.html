@@ -77,6 +77,20 @@
             role="status"
             aria-live="polite"
         >{{ model_status.message }}</p>
+        <dl class="c3-readiness-grid" aria-label="Component 3 readiness states">
+            <div>
+                <dt>Data analysis</dt>
+                <dd id="c3-data-analysis-state">Checking available research data...</dd>
+            </div>
+            <div>
+                <dt>ML model</dt>
+                <dd id="c3-ml-model-state">Checking validation status...</dd>
+            </div>
+            <div>
+                <dt>Future student mode</dt>
+                <dd id="c3-future-user-state">Checking prediction availability...</dd>
+            </div>
+        </dl>
         <p class="c3-data-note">
             This model is developed only from consented REAL research observations using forward, time-aware validation. Future Student Check-ins remain separate and never automatically retrain the research model.
         </p>

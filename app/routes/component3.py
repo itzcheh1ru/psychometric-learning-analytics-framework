@@ -166,8 +166,9 @@ def data_coverage():
 
 
 @api_component3_bp.route("/model-status", methods=["GET"])
+@api_component3_bp.route("/model/status", methods=["GET"])
 def model_status():
-    """Report real-week readiness and registered Component 3 model status."""
+    """Report data-analysis, model, and future-user readiness distinctly."""
     return jsonify(get_model_status()), 200
 
 
@@ -187,18 +188,28 @@ def analyze_student_records():
             "status": "invalid",
             "message": str(error),
         }), 400
-    try:
-        prediction = predict_next_week_for_user(data["records"])
-    except ModelNotAvailableError as error:
+    model_status = get_model_status()
+    if not model_status.get("model_available", False):
         prediction = {
             "status": "unavailable",
-            "message": str(error),
+            "message": model_status.get(
+                "readiness_message",
+                "Prediction is unavailable until a validated model is ready.",
+            ),
         }
-    except ValueError as error:
-        prediction = {
-            "status": "unavailable",
-            "message": str(error),
-        }
+    else:
+        try:
+            prediction = predict_next_week_for_user(data["records"])
+        except ModelNotAvailableError as error:
+            prediction = {
+                "status": "unavailable",
+                "message": str(error),
+            }
+        except ValueError as error:
+            prediction = {
+                "status": "unavailable",
+                "message": str(error),
+            }
     recommendation_profile = {
         **profile,
         "model_factors": prediction.get("model_factors", []),
@@ -225,6 +236,18 @@ def predict_student():
             "status": "invalid",
             "message": "Request body must contain a features object.",
         }), 400
+    readiness = get_model_status()
+    if not readiness.get("model_available", False):
+        return jsonify({
+            "status": "unavailable",
+            "message": readiness.get(
+                "readiness_message",
+                "Prediction is unavailable until a validated model is ready.",
+            ),
+            "model_available": False,
+            "persistence": False,
+            "research_training_data": False,
+        }), 503
     try:
         prediction = predict_student_outcome(data["features"])
     except ModelNotAvailableError as error:

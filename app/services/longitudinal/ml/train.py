@@ -354,6 +354,16 @@ def run_training_pipeline(
             "training_timestamp": trained_at,
             "number_of_participants": report["number_of_participants"],
             "number_of_student_week_pairs": len(dataset),
+            "training_weeks": sorted(
+                {
+                    int(week)
+                    for column in ("current_study_week", "target_study_week")
+                    for week in pd.to_numeric(
+                        dataset[column],
+                        errors="coerce",
+                    ).dropna().unique()
+                }
+            ),
             "feature_reference_values": {
                 name: (
                     float(value)

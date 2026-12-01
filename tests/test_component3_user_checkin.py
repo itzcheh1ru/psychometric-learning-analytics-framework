@@ -287,6 +287,11 @@ def test_user_analysis_endpoint_returns_insights_and_model_prediction(
             "based_on_week": "Week 2",
         },
     )
+    monkeypatch.setattr(
+        component3,
+        "get_model_status",
+        lambda: {"model_available": True, "readiness_message": "ready"},
+    )
     response = client.post(
         "/api/component3/student/analyze",
         json={
@@ -325,7 +330,7 @@ def test_user_analysis_remains_available_when_no_validated_model_exists(
     body = response.get_json()
     assert body["profile"]["latest"]["ai_study_share"] == pytest.approx(20)
     assert body["prediction"]["status"] == "unavailable"
-    assert body["prediction"]["message"] == "No validated model is registered."
+    assert "ML MODEL NOT READY" in body["prediction"]["message"]
 
 
 def test_inference_uses_latest_user_week_and_shared_feature_contract(monkeypatch):

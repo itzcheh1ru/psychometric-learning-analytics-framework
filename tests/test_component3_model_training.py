@@ -116,6 +116,7 @@ def test_validated_candidate_is_saved_with_required_metadata(tmp_path):
     assert model_file.is_file()
     assert metadata["target_name"] == ML_TARGET_COLUMN
     assert len(metadata["feature_names"]) == 48
+    assert metadata["training_weeks"] == [1, 2, 3, 4, 5]
     assert metadata["validation_method"].startswith(
         "Expanding-window rolling-origin"
     )

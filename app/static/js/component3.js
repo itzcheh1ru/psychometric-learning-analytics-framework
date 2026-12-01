@@ -2825,20 +2825,63 @@
 
     async function loadModelStatus() {
         var status = document.getElementById("c3-model-status");
+        var dataAnalysisState = document.getElementById(
+            "c3-data-analysis-state"
+        );
+        var modelState = document.getElementById("c3-ml-model-state");
+        var futureUserState = document.getElementById(
+            "c3-future-user-state"
+        );
         if (!status) {
             return;
         }
 
         try {
-            var response = await fetch("/api/component3/model-status");
+            var response = await fetch("/api/component3/model/status");
             if (!response.ok) {
                 throw new Error("Model status API returned " + response.status);
             }
             var data = await response.json();
-            status.textContent = data.message;
+            status.textContent =
+                data.readiness_message || data.message ||
+                "Research model readiness is not available.";
+            status.dataset.modelAvailable = String(
+                data.model_available === true
+            );
+            status.dataset.dataAnalysisAvailable = String(
+                data.data_analysis_available === true
+            );
+            if (dataAnalysisState) {
+                var weekCount = Number(data.valid_observed_week_count) || 0;
+                dataAnalysisState.textContent =
+                    data.data_analysis_available === true
+                        ? "Available (" + weekCount +
+                            " valid observed week(s))"
+                        : "Pending: no valid observed research weeks";
+            }
+            if (modelState) {
+                modelState.textContent = data.model_available === true
+                    ? "Ready: validation requirements passed"
+                    : "Pending: validated research model unavailable";
+            }
+            if (futureUserState) {
+                futureUserState.textContent =
+                    data.model_available === true
+                        ? "Model-backed predictions enabled"
+                        : "Descriptive check-ins only; predictions disabled";
+            }
         } catch (error) {
             status.textContent = "Research model readiness could not be loaded.";
             status.classList.add("is-error");
+            if (dataAnalysisState) {
+                dataAnalysisState.textContent = "Status unavailable";
+            }
+            if (modelState) {
+                modelState.textContent = "Status unavailable";
+            }
+            if (futureUserState) {
+                futureUserState.textContent = "Predictions remain disabled";
+            }
             console.error("Component 3 model status error:", error);
         }
     }
