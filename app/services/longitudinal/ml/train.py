@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
+from sklearn.inspection import permutation_importance
 from sklearn.ensemble import (
     HistGradientBoostingRegressor,
     RandomForestRegressor,
@@ -15,14 +16,20 @@ from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 
 from app.services.longitudinal.ml.config import (
+    FEATURE_EXPLANATION_FILE,
     ML_TARGET_COLUMN,
     MODEL_COMPARISON_REPORT_FILE,
     MODEL_FILE,
     MODEL_METADATA_FILE,
+    PREPROCESSING_METADATA_FILE,
+    RAW_DATA_DIR,
+    REPORT_DIR,
+    TRAINING_REPORT_FILE,
 )
 from app.services.longitudinal.ml.dataset_builder import (
     PAIR_METADATA_COLUMNS,
     build_longitudinal_dataset,
+    get_training_readiness,
 )
 from app.services.longitudinal.ml.evaluate import (
     candidate_passes_baseline,
@@ -162,6 +169,182 @@ def _empty_result(name: str, training_pairs: int, reason: str) -> dict:
     }
 
 
+def _feature_explanations(
+    model,
+    dataset: pd.DataFrame,
+    feature_names: list[str],
+) -> dict:
+    """Describe global permutation importance without implying causality."""
+    importance = permutation_importance(
+        model,
+        dataset[feature_names].apply(pd.to_numeric, errors="coerce"),
+        pd.to_numeric(dataset[ML_TARGET_COLUMN], errors="coerce"),
+        scoring="neg_mean_absolute_error",
+        n_repeats=3,
+        random_state=42,
+    )
+    ranked = sorted(
+        (
+            {
+                "feature": feature,
+                "mean_mae_increase_when_permuted": float(mean),
+                "standard_deviation": float(std),
+            }
+            for feature, mean, std in zip(
+                feature_names,
+                importance.importances_mean,
+                importance.importances_std,
+            )
+        ),
+        key=lambda item: item["mean_mae_increase_when_permuted"],
+        reverse=True,
+    )
+    return {
+        "status": "available",
+        "method": "Global permutation importance on the final training dataset",
+        "metric": "Increase in MAE after permuting one feature",
+        "features": ranked,
+        "interpretation_note": (
+            "Exploratory model contribution ranking; it is not causal evidence, "
+            "and correlated features can share or obscure importance."
+        ),
+    }
+
+
+def _write_markdown_report(
+    path: Path,
+    report: dict,
+    readiness: dict,
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    validation = report.get("validation") or {}
+    reliability = validation.get("reliability", {})
+    lines = [
+        "# Component 3 Model Training Report",
+        "",
+        f"- **Status:** {report['status']}",
+        f"- **Message:** {report['message']}",
+        f"- **Target:** {ML_TARGET_COLUMN}",
+        f"- **Feature count:** {len(report.get('feature_names', []))}",
+        f"- **REAL weekly files found:** "
+        f"{', '.join(f'Week {week}' for week in readiness['available_weeks']) or 'none'}",
+        f"- **Consecutive completed weeks:** "
+        f"{', '.join(f'Week {week}' for week in readiness['completed_weeks']) or 'none'}",
+        f"- **Required completed weeks:** {readiness['minimum_completed_weeks']}",
+        f"- **Training pairs:** {report['number_of_student_week_pairs']}",
+        f"- **Participants:** {report['number_of_participants']}",
+        f"- **Validation method:** "
+        f"{validation.get('validation_method', 'not run')}",
+        f"- **Temporal folds available:** "
+        f"{reliability.get('temporal_folds_available', 0)} "
+        f"(minimum required: {reliability.get('minimum_temporal_folds', 'n/a')})",
+        f"- **Selected model:** {report.get('selected_model') or 'none'}",
+        f"- **Model saved:** {'yes' if report.get('model_saved') else 'no'}",
+        "",
+        "## Candidate comparison",
+        "",
+        "| Model | Status | MAE | RMSE | R² | Validation pairs |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    for model in report.get("models", []):
+        lines.append(
+            "| {model_name} | {status} | {mae} | {rmse} | {r2} | {pairs} |".format(
+                model_name=model["model_name"],
+                status=model["status"],
+                mae=model["mae"] if model["mae"] is not None else "n/a",
+                rmse=model["rmse"] if model["rmse"] is not None else "n/a",
+                r2=model["r2"] if model["r2"] is not None else "n/a",
+                pairs=model["number_of_validation_pairs"],
+            )
+        )
+    lines.extend(
+        [
+            "",
+            "## Reproducibility and integrity",
+            "",
+            "- Source inputs are exact `Week_01_REAL.xlsx` through "
+            "`Week_06_REAL.xlsx` files found in the configured raw-data folder.",
+            "- Only validated, observed current-week → immediately-next-week "
+            "participant pairs are used.",
+            "- Missing weeks and observations are not synthesized or imputed in "
+            "the research dataset.",
+            "- Model selection uses expanding-window rolling-origin validation.",
+            "- An existing model is not replaced unless a candidate passes all "
+            "registration gates.",
+            "",
+            "## Generated artifacts",
+            "",
+            f"- Canonical data quality: `{REPORT_DIR / 'data_quality_report.json'}`",
+            f"- Feature schema and summary: `{REPORT_DIR / 'feature_schema.json'}`, "
+            f"`{REPORT_DIR / 'feature_summary.json'}`",
+            f"- Training dataset report: `{REPORT_DIR / 'ml_dataset_report.json'}`",
+            f"- Preprocessing metadata: `{PREPROCESSING_METADATA_FILE}`",
+            f"- Model comparison: `{MODEL_COMPARISON_REPORT_FILE}`",
+            f"- Feature explanations: `{FEATURE_EXPLANATION_FILE}`",
+            f"- Model: `{MODEL_FILE}`",
+            f"- Model metadata: `{MODEL_METADATA_FILE}`",
+        ]
+    )
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def run_reproducible_training_command() -> dict:
+    """Run ingestion, feature creation, pair validation, evaluation, and reporting."""
+    readiness = get_training_readiness(RAW_DATA_DIR)
+    if not readiness["available_weeks"]:
+        raise FileNotFoundError(
+            f"No REAL weekly Excel exports found in {RAW_DATA_DIR}."
+        )
+
+    # This refreshes the canonical dataset, quality report, feature dataset,
+    # feature schema, feature summary, and genuine observed-week pair dataset.
+    dataset = build_longitudinal_dataset()
+    report = run_training_pipeline(dataset)
+
+    preprocessing = Component3FeaturePipeline().metadata()
+    preprocessing.update(
+        {
+            "preprocessing_version": PREPROCESSING_VERSION,
+            "training_imputation": IMPUTER_CONFIGURATION,
+            "source_files": [
+                f"Week_{week:02d}_REAL.xlsx"
+                for week in readiness["available_weeks"]
+            ],
+            "training_target": ML_TARGET_COLUMN,
+        }
+    )
+    _write_report(PREPROCESSING_METADATA_FILE, preprocessing)
+
+    explanations = report.get("feature_explanations") or {
+        "status": "unavailable",
+        "reason": (
+            "No model passed the required temporal validation gates; "
+            "feature explanations are not generated for an unvalidated model."
+        ),
+        "features": [],
+    }
+    _write_report(FEATURE_EXPLANATION_FILE, explanations)
+
+    if report.get("model_saved"):
+        with MODEL_METADATA_FILE.open("r", encoding="utf-8") as metadata_file:
+            metadata = json.load(metadata_file)
+        metadata["preprocessing_metadata_file"] = str(
+            PREPROCESSING_METADATA_FILE
+        )
+        metadata["feature_explanation_file"] = str(FEATURE_EXPLANATION_FILE)
+        _write_report(MODEL_METADATA_FILE, metadata)
+
+    _write_markdown_report(TRAINING_REPORT_FILE, report, readiness)
+    report["readiness"] = readiness
+    report["artifacts"] = {
+        "preprocessing_metadata": str(PREPROCESSING_METADATA_FILE),
+        "feature_explanations": str(FEATURE_EXPLANATION_FILE),
+        "training_report": str(TRAINING_REPORT_FILE),
+        "comparison_report": str(MODEL_COMPARISON_REPORT_FILE),
+    }
+    return report
+
+
 def run_training_pipeline(
     dataset: pd.DataFrame | None = None,
     *,
@@ -215,6 +398,20 @@ def run_training_pipeline(
 
     if dataset[ML_TARGET_COLUMN].isna().any():
         raise ValueError("Training targets must not be missing.")
+    if not dataset["target_study_week"].eq(
+        dataset["current_study_week"] + 1
+    ).all():
+        raise ValueError(
+            "Training rows must contain observed immediately-next-week targets."
+        )
+    if dataset["participant_reference"].isna().any():
+        raise ValueError("Training participants must have anonymized references.")
+    numeric_features = dataset[feature_names].apply(
+        pd.to_numeric,
+        errors="coerce",
+    )
+    if numeric_features.isin([float("inf"), float("-inf")]).any().any():
+        raise ValueError("Training features must not contain infinite values.")
     if not pd.to_numeric(dataset[ML_TARGET_COLUMN], errors="coerce").between(
         0,
         100,
@@ -329,8 +526,13 @@ def run_training_pipeline(
     if selected_name is not None and selected_metrics is not None:
         final_model = _candidate_estimators()[selected_name]
         final_model.fit(
-            dataset[feature_names].apply(pd.to_numeric, errors="coerce"),
+            numeric_features,
             pd.to_numeric(dataset[ML_TARGET_COLUMN], errors="coerce"),
+        )
+        explanations = _feature_explanations(
+            final_model,
+            dataset,
+            feature_names,
         )
         trained_at = datetime.now(timezone.utc).isoformat()
         metadata = {
@@ -383,6 +585,7 @@ def run_training_pipeline(
                 "R² among models that met the reliability gates and were no "
                 "worse than the persistence baseline on all three metrics."
             ),
+            "feature_explanations": explanations,
         }
         register_validated_model(
             final_model,
@@ -392,16 +595,20 @@ def run_training_pipeline(
         )
         report["model_saved"] = True
         report["model_metadata"] = metadata
+        report["feature_explanations"] = explanations
 
     _write_report(report_file, report)
     return report
 
 
 if __name__ == "__main__":
-    result = run_training_pipeline()
+    result = run_reproducible_training_command()
     print(result["message"])
     print(f"Comparison report: {MODEL_COMPARISON_REPORT_FILE}")
+    print(f"Training report: {TRAINING_REPORT_FILE}")
     if result["model_saved"]:
         print(f"Selected model: {result['selected_model']}")
         print(f"Saved model: {MODEL_FILE}")
         print(f"Saved metadata: {MODEL_METADATA_FILE}")
+    else:
+        raise SystemExit(2)

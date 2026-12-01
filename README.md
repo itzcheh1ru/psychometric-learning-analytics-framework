@@ -89,6 +89,25 @@ This software prototype demonstrates application architecture, data schemas, val
 - Prompt behaviour analysis: Not yet enabled (`prompt_analysis_available = false`).
 - Final longitudinal findings: Not available (no fake trends, no mock histories, no simulated participant patterns).
 
+### Component 3 research model training
+
+From the repository root, run the complete REAL-data ingestion, feature creation,
+current-week-to-next-week pairing, temporal evaluation, and reporting workflow:
+
+```powershell
+python -m app.services.longitudinal.ml.train
+```
+
+The command discovers `Week_01_REAL.xlsx` through `Week_06_REAL.xlsx` in
+`data/raw/`; adding later weekly exports requires no source-code edits. It
+refreshes the canonical and feature datasets and writes quality, feature,
+training-dataset, preprocessing, model-comparison, feature-explanation, and
+human-readable reports under `reports/component3/`. A trained model and metadata
+are saved under `models/component3/` only after the configured rolling-origin
+validation and model-registration checks pass. Insufficient research data
+produces a pending report, leaves any existing model untouched, and exits
+nonzero. No missing weeks or observations are synthesized.
+
 ---
 
 ## Project Purpose

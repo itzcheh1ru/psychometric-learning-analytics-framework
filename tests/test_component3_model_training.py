@@ -11,7 +11,11 @@ from app.services.longitudinal.ml.evaluate import (
 from app.services.longitudinal.ml.feature_pipeline import (
     Component3FeaturePipeline,
 )
-from app.services.longitudinal.ml.train import run_training_pipeline
+from app.services.longitudinal.ml import train
+from app.services.longitudinal.ml.train import (
+    run_reproducible_training_command,
+    run_training_pipeline,
+)
 
 
 def temporal_pairs(participants=3, transitions=(1, 2, 3)):
@@ -97,6 +101,14 @@ def test_training_pipeline_reports_insufficient_real_time_folds_without_overwrit
     assert all(model["mae"] is None for model in written_report["models"])
 
 
+def test_training_pipeline_rejects_nonconsecutive_target_weeks():
+    dataset = temporal_pairs(participants=25, transitions=(1, 2, 3, 4))
+    dataset.loc[0, "target_study_week"] = 3
+
+    with pytest.raises(ValueError, match="immediately-next-week"):
+        run_training_pipeline(dataset)
+
+
 def test_validated_candidate_is_saved_with_required_metadata(tmp_path):
     model_file = tmp_path / "best_model.joblib"
     metadata_file = tmp_path / "model_metadata.json"
@@ -124,3 +136,72 @@ def test_validated_candidate_is_saved_with_required_metadata(tmp_path):
         report["validation"]["baseline_metrics"]["mae"]
     )
     assert metadata["training_timestamp"]
+    assert metadata["feature_explanations"]["status"] == "available"
+    assert metadata["feature_explanations"]["features"]
+
+
+def test_reproducible_command_writes_pending_artifacts_without_model_claim(
+    monkeypatch,
+    tmp_path,
+):
+    report_dir = tmp_path / "reports"
+    raw_dir = tmp_path / "raw"
+    monkeypatch.setattr(train, "RAW_DATA_DIR", raw_dir)
+    monkeypatch.setattr(train, "REPORT_DIR", report_dir)
+    monkeypatch.setattr(
+        train,
+        "PREPROCESSING_METADATA_FILE",
+        report_dir / "preprocessing_metadata.json",
+    )
+    monkeypatch.setattr(
+        train,
+        "FEATURE_EXPLANATION_FILE",
+        report_dir / "feature_explanations.json",
+    )
+    monkeypatch.setattr(
+        train,
+        "TRAINING_REPORT_FILE",
+        report_dir / "component3_training_report.md",
+    )
+    monkeypatch.setattr(
+        train,
+        "MODEL_COMPARISON_REPORT_FILE",
+        report_dir / "model_comparison_report.json",
+    )
+    monkeypatch.setattr(
+        train,
+        "get_training_readiness",
+        lambda _raw_dir: {
+            "available_weeks": [1, 2],
+            "completed_weeks": [1, 2],
+            "minimum_completed_weeks": 5,
+            "training_ready": False,
+        },
+    )
+    monkeypatch.setattr(
+        train,
+        "build_longitudinal_dataset",
+        lambda: temporal_pairs(participants=25, transitions=(1,)),
+    )
+
+    report = run_reproducible_training_command()
+    preprocessing = json.loads(
+        (report_dir / "preprocessing_metadata.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    explanations = json.loads(
+        (report_dir / "feature_explanations.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    human_report = (report_dir / "component3_training_report.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert report["status"] == "insufficient_data"
+    assert report["model_saved"] is False
+    assert preprocessing["feature_names"] == Component3FeaturePipeline().feature_names
+    assert explanations["status"] == "unavailable"
+    assert "Model saved:** no" in human_report
+    assert "Week 1, Week 2" in human_report
