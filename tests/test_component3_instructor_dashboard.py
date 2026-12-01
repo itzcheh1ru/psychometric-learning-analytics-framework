@@ -218,7 +218,7 @@ def test_component_page_includes_privacy_protected_instructor_dashboard(client):
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     for required in (
-        "Instructor / Lecturer Cohort Dashboard",
+        "Instructor cohort overview",
         "Active students",
         "Weekly AI-use trends",
         "Perceived productivity distribution",
@@ -226,7 +226,7 @@ def test_component_page_includes_privacy_protected_instructor_dashboard(client):
         "Prompt-purpose distribution",
         "Longitudinal behaviour patterns",
         "Cohort-level key insights",
-        "Statistics are suppressed for groups smaller than five participants",
+        "Groups under five are suppressed",
     ):
         assert required in html
     assert 'id="instructorWeekFilter"' in html

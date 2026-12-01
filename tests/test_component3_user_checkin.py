@@ -47,11 +47,29 @@ def test_checkin_validation_accepts_raw_optional_fields_and_sanitizes():
     assert "ai_study_share" not in result.sanitized
 
 
+def test_student_analysis_accepts_saved_checkin_with_normalized_other_purposes(
+    client,
+):
+    record = weekly_checkin(1, 2.5, 5, 7)
+    record["other_prompt_purposes"] = ["Summarisation"]
+    validated = validate_weekly_record(record)
+    assert validated.is_valid
+    assert validated.sanitized["other_prompt_purposes"] == "Summarisation"
+
+    response = client.post(
+        "/api/component3/student/analyze",
+        json={"records": [validated.sanitized]},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "valid"
+
+
 def test_component_page_exposes_separate_student_checkin_inputs(client):
     response = client.get("/component3/")
 
     assert response.status_code == 200
-    assert b"Future Student Study Check-in" in response.data
+    assert b"Weekly check-in" in response.data
     assert b"RESEARCH DATA" in response.data
     assert b"USER DATA ONLY" in response.data
     assert b'name="ai_sessions"' in response.data
@@ -59,16 +77,16 @@ def test_component_page_exposes_separate_student_checkin_inputs(client):
     assert b"name=\"follow_up_prompt_behaviour\"" in response.data
     assert b"AI Study Share" in response.data
     for section in (
-        b"My Current Study Pattern",
-        b"My Weekly Trend",
-        b"My Key Insight",
-        b"Model Prediction",
-        b"What May Be Affecting This Pattern",
-        b"Personal Recommendation",
-        b"Next-Week Check-in",
+        b"This week",
+        b"Weekly trend",
+        b"Insight",
+        b"Next-week prediction",
+        b"Prediction factors",
+        b"Suggestions",
+        b"Next check-in",
     ):
         assert section in response.data
-    assert b"Enter next week's information" in response.data
+    assert b"Add next week's check-in" in response.data
 @pytest.mark.parametrize(
     ("field", "value"),
     [

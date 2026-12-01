@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Longitudinal AI-Assisted Study Pattern Analytics — Component 3{% endblock %}
+{% block title %}Study Patterns — Component 3{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/component3.css') }}" />
@@ -17,60 +17,44 @@
         <span class="breadcrumb__sep" aria-hidden="true">&rsaquo;</span>
         <span class="breadcrumb__current" aria-current="page">Component 3</span>
     </nav>
-    <h1 class="page-heading__title">Longitudinal AI-Assisted Study Pattern Evolution</h1>
-    <p class="page-heading__desc">
-        Interactive prototype for organising weekly AI-assisted and independent study behaviour and visualising collected longitudinal data.
-    </p>
+    <h1 class="page-heading__title">Your study, week by week</h1>
+    <p class="page-heading__desc">Check in, explore your patterns, and choose what to try next.</p>
 </div>
+
+<nav class="c3-page-nav" aria-label="Study patterns page sections">
+    <a href="#studentCheckin">Weekly check-in</a>
+    <a href="#studentDashboard">My study</a>
+    <a href="#researchPanel">Research info</a>
+</nav>
+
+<details class="c3-research-panel" id="researchPanel">
+    <summary>Research &amp; instructor information</summary>
 
 <!-- ================================================================
      B. Weekly Data Refresh
 ================================================================ -->
-<section class="content-section" aria-labelledby="workflowHeading3">
+<section class="content-section c3-research-workflow" aria-labelledby="workflowHeading3">
     <div class="content-section__header">
         <p class="c3-data-scope c3-data-scope--research">RESEARCH DATA</p>
-        <h2 class="section-heading" id="workflowHeading3">Weekly Data Refresh</h2>
-        <p class="section-subheading">
-            Add each collected export beside the previous weekly files, rebuild the cleaned and feature datasets, then refresh this page. The pipeline reads all available weeks each time, so earlier weeks remain included.
-        </p>
+        <h2 class="section-heading" id="workflowHeading3">Research data refresh</h2>
+        <p class="section-subheading">Add the REAL weekly files, then rebuild the processed dataset.</p>
     </div>
 
     <div class="long-workflow">
         <div class="long-steps">
 
             <div class="long-step long-step--ready">
-                <span class="long-step__title">1. Add the next weekly export</span>
-                <span class="long-step__tag">Week_02_REAL.xlsx, Week_03_REAL.xlsx, …</span>
-            </div>
-            <div class="long-arrow" aria-hidden="true">&#x25BC;</div>
-
-            <div class="long-step long-step--ready">
-                <span class="long-step__title">2. Rebuild weekly data</span>
+                <span class="long-step__title">Rebuild the weekly data</span>
                 <span class="long-step__tag"><code>python -m app.services.longitudinal.feature_engineering</code></span>
-            </div>
-            <div class="long-arrow" aria-hidden="true">&#x25BC;</div>
-
-            <div class="long-step long-step--progress">
-                <span class="long-step__title">3. Review data-quality counts</span>
-                <span class="long-step__tag">Uncoded and duplicate participant-weeks are reported during processing</span>
-            </div>
-            <div class="long-arrow" aria-hidden="true">&#x25BC;</div>
-
-            <div class="long-step long-step--ready">
-                <span class="long-step__title">4. Refresh the dashboard</span>
-                <span class="long-step__tag">Charts use processed weekly records</span>
             </div>
 
         </div>
     </div>
-    <p class="c3-data-note">
-        Run the command from the repository root. Keep the original exports unchanged and use the same participant code in each week. Only responses with confirmed consent are included; missing consent, missing participant codes, and duplicate participant-weeks are excluded and reported. Survey category labels are harmonised before analysis. Optional free-text prompt examples are not copied into the analytical dataset.
-    </p>
 </section>
 
-<section class="content-section" aria-labelledby="modelReadinessHeading">
+<section class="content-section c3-research-readiness" id="researchReadiness" aria-labelledby="modelReadinessHeading">
     <div class="content-section__header">
-        <h2 class="section-heading" id="modelReadinessHeading">Research Model Readiness</h2>
+        <h2 class="section-heading" id="modelReadinessHeading">Research status</h2>
         <p
             id="c3-model-status"
             class="section-subheading"
@@ -83,23 +67,20 @@
                 <dd id="c3-data-analysis-state">Checking available research data...</dd>
             </div>
             <div>
-                <dt>ML model</dt>
+                <dt>Prediction</dt>
                 <dd id="c3-ml-model-state">Checking validation status...</dd>
             </div>
             <div>
-                <dt>Future student mode</dt>
+                <dt>Check-in mode</dt>
                 <dd id="c3-future-user-state">Checking prediction availability...</dd>
             </div>
         </dl>
-        <p class="c3-data-note">
-            This model is developed only from consented REAL research observations using forward, time-aware validation. Future Student Check-ins remain separate and never automatically retrain the research model.
-        </p>
     </div>
 </section>
 
-<section class="c3-summary">
+<section class="c3-summary c3-research-summary" id="researchSummary">
 
-    <h2>Longitudinal Study Pattern Overview</h2>
+    <h2>Research overview</h2>
 
     <div class="summary-grid">
 
@@ -109,12 +90,12 @@
         </div>
 
         <div class="summary-card">
-            <span>Participants with Repeat Weeks</span>
+            <span>Repeat participants</span>
             <strong id="c3-repeated-participants">-</strong>
         </div>
 
         <div class="summary-card">
-            <span>Weeks Available</span>
+            <span>Weeks</span>
             <strong id="c3-weeks">-</strong>
         </div>
 
@@ -124,7 +105,7 @@
         </div>
 
         <div class="summary-card">
-            <span>Analysis Status</span>
+            <span>Status</span>
             <strong id="c3-analysis-status">-</strong>
         </div>
 
@@ -132,13 +113,11 @@
 
 </section>
 
-<section class="content-section c3-instructor-dashboard" aria-labelledby="instructorDashboardHeading">
+<section class="content-section c3-instructor-dashboard" id="instructorDashboard" aria-labelledby="instructorDashboardHeading">
     <div class="content-section__header">
         <p class="c3-data-scope c3-data-scope--research">RESEARCH DATA · COHORT AGGREGATES ONLY</p>
-        <h2 class="section-heading" id="instructorDashboardHeading">Instructor / Lecturer Cohort Dashboard</h2>
-        <p class="section-subheading">
-            Explore anonymised weekly cohort summaries. Participant-level records, names, email addresses, direct identifiers, and prompt text are not returned by this dashboard.
-        </p>
+        <h2 class="section-heading" id="instructorDashboardHeading">Instructor cohort overview</h2>
+        <p class="section-subheading">Cohort aggregates only; no individual records or prompt text. Groups under five are suppressed.</p>
     </div>
     <div class="c3-instructor-filters" aria-label="Cohort filters">
         <label for="instructorWeekFilter">Study week
@@ -165,9 +144,7 @@
     <p id="instructorDashboardStatus" class="c3-chart-status" role="status" aria-live="polite">
         Loading privacy-protected cohort summaries…
     </p>
-    <p id="instructorPrivacyNote" class="c3-data-note">
-        Statistics are suppressed for groups smaller than five participants. Category distributions are additionally withheld if any reported category contains fewer than five participants.
-    </p>
+    <p id="instructorPrivacyNote" class="c3-data-note">Category distributions are also withheld when a category has fewer than five participants.</p>
     <div id="instructorMetricCards" class="c3-instructor-metrics">
         <div class="c3-instructor-metric"><span>Active students</span><strong>Loading…</strong></div>
         <div class="c3-instructor-metric"><span>Weekly average AI Study Share</span><strong>Loading…</strong></div>
@@ -210,35 +187,33 @@
     </section>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="studyShareHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="studyShareHeading">
     <h2 id="studyShareHeading">AI-Assisted vs Independent Study Share</h2>
-    <p class="c3-chart-description">Weekly share of reported study hours completed with and without direct GenAI assistance. The lines show shares weighted by reported hours; tooltips also show the median share across participants so the pooled result can be compared with a typical participant.</p>
+    <p class="c3-chart-description">Weekly study hours with and without GenAI; tooltips include participant medians.</p>
     <div class="c3-chart-wrap"><canvas id="studyShareChart" aria-label="AI-assisted versus independent study share by week"></canvas></div>
     <div id="studyShareChartStatus" class="c3-chart-status" role="status">Loading study-share data&hellip;</div>
-    <p class="c3-data-note">Records with zero or missing total study hours are excluded. Tooltips report valid records, participants, and the participant-level median; each participant contributes once to that median.</p>
+    <p class="c3-data-note">Zero or missing study hours are excluded.</p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="promptFrequencyHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="promptFrequencyHeading">
     <h2 id="promptFrequencyHeading">Weekly Academic Prompt Frequency</h2>
-    <p class="c3-chart-description">Average number of academic GenAI prompts per weekly record. Hover over a week to see the total prompts and the number of records and participants.</p>
+    <p class="c3-chart-description">Average academic prompts per weekly record. Hover for counts.</p>
     <div class="c3-chart-wrap"><canvas id="promptFrequencyChart" aria-label="Weekly academic GenAI prompt frequency"></canvas></div>
     <div id="promptFrequencyChartStatus" class="c3-chart-status" role="status">Loading prompt-frequency data&hellip;</div>
-    <p class="c3-data-note">Prompt counts describe academic GenAI interactions and do not display raw prompt text.</p>
+    <p class="c3-data-note">Prompt text is never shown.</p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="studyShiftHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="studyShiftHeading">
     <h2 id="studyShiftHeading">Study Pattern Shift</h2>
-    <p class="c3-chart-description">Average change in study-hour allocation compared with each participant’s previous available observation. Labels identify both weeks, including when an intervening week is missing.</p>
+    <p class="c3-chart-description">Change from each participant’s previous available week.</p>
     <div class="c3-chart-wrap"><canvas id="studyShiftChart" aria-label="Study pattern shift by week"></canvas></div>
     <div id="studyShiftChartStatus" class="c3-chart-status" role="status">Study pattern shift is not yet available. At least two study weeks for the same participant are required.</div>
-    <p class="c3-data-note">Shift = the average of the absolute percentage-point changes in AI-assisted and independent study shares. Tooltips show the number of matched participants and records. This is descriptive, not a validated psychometric scale. Week 1 is a baseline and is not plotted as zero shift.</p>
+    <p class="c3-data-note">Descriptive only; missing weeks are not filled.</p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="promptPurposeHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="promptPurposeHeading">
     <h2 id="promptPurposeHeading">Prompt Purpose by Study Week</h2>
-    <p class="c3-chart-description">
-        Weekly number of records mentioning each prompt-purpose category, including primary and other-purpose selections. A record may mention multiple categories, so categories overlap and totals may exceed the weekly record count.
-    </p>
+    <p class="c3-chart-description">Weekly records reporting each prompt purpose. Categories may overlap.</p>
     <div class="prompt-purpose-chart__canvas">
         <canvas
             id="promptPurposeChart"
@@ -250,30 +225,30 @@
     </p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="studyMethodsHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="studyMethodsHeading">
     <h2 id="studyMethodsHeading">Study Methods by Week</h2>
-    <p class="c3-chart-description">Number of weekly records reporting each study method. Participants may report multiple methods, so method counts overlap.</p>
+    <p class="c3-chart-description">Weekly records reporting each study method. Categories may overlap.</p>
     <div class="c3-chart-wrap"><canvas id="studyMethodsChart" aria-label="Weekly study method record counts"></canvas></div>
     <p id="studyMethodsChartStatus" class="c3-chart-status" role="status">Loading study-method data&hellip;</p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="productivityHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="productivityHeading">
     <h2 id="productivityHeading">Perceived Productivity by Week</h2>
-    <p class="c3-chart-description">Distribution of self-reported weekly productivity ratings. This is perceived productivity, not an objective performance measure.</p>
+    <p class="c3-chart-description">Self-reported productivity by week.</p>
     <div class="c3-chart-wrap"><canvas id="productivityChart" aria-label="Weekly distribution of self-reported productivity ratings"></canvas></div>
     <p id="productivityChartStatus" class="c3-chart-status" role="status">Loading productivity data&hellip;</p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="promptDetailHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="promptDetailHeading">
     <h2 id="promptDetailHeading">Self-Reported Prompt Detail</h2>
-    <p class="c3-chart-description">Weekly average of the survey’s 1–5 prompt detail/specificity rating. Higher values indicate respondents reported more detailed prompts; this is not an independently measured complexity score.</p>
+    <p class="c3-chart-description">Average self-reported prompt detail (1–5) by week.</p>
     <div class="c3-chart-wrap"><canvas id="promptDetailChart" aria-label="Weekly average self-reported prompt detail rating"></canvas></div>
     <p id="promptDetailChartStatus" class="c3-chart-status" role="status">Loading prompt-detail data&hellip;</p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="workloadComparisonHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="workloadComparisonHeading">
     <h2 id="workloadComparisonHeading">AI Use Alongside Workload Pressure</h2>
-    <p class="c3-chart-description">Compare weekly average AI-assisted study hours and academic prompt counts across self-reported Low, Moderate, and High workload-pressure categories. These are descriptive associations, not a deadline-spike score or evidence that workload caused a change.</p>
+    <p class="c3-chart-description">Study hours and prompt counts by self-reported workload.</p>
     <h3 class="subsection-heading">AI-Assisted Study Hours</h3>
     <div class="c3-chart-wrap"><canvas id="workloadStudyHoursChart" aria-label="Average AI-assisted study hours by workload pressure and week"></canvas></div>
     <h3 class="subsection-heading">Academic Prompt Count</h3>
@@ -281,16 +256,9 @@
     <p id="workloadComparisonChartStatus" class="c3-chart-status" role="status">Loading workload comparison&hellip;</p>
 </section>
 
-<section class="c3-chart-section" aria-labelledby="dataCoverageHeading">
+<section class="c3-chart-section c3-research-chart" aria-labelledby="dataCoverageHeading">
     <h2 id="dataCoverageHeading">Weekly Data Coverage</h2>
-    <p class="c3-chart-description">
-        See how complete each week’s survey data is. Coverage is calculated as usable responses divided by all included records for that week.
-    </p>
-    <div class="c3-coverage-legend" aria-label="How to read the table">
-        <span><strong>Usable</strong> responses included in that measure</span>
-        <span><strong>Unavailable</strong> unanswered or unusable responses</span>
-        <span><strong>Coverage</strong> percentage of included records with usable data</span>
-    </div>
+    <p class="c3-chart-description">Usable responses for each measure by week.</p>
     <div class="c3-coverage-table-wrap">
         <table class="c3-coverage-table" aria-label="Weekly usable response coverage by measure">
             <thead>
@@ -308,26 +276,22 @@
         </table>
     </div>
     <p id="dataCoverageStatus" class="c3-chart-status" role="status" aria-live="polite"></p>
-    <p class="c3-data-note">
-        “Unavailable” is not counted as zero. For study-share calculations, a record with zero total study hours is also unavailable because it cannot produce a percentage.
-    </p>
 </section>
 
+</details>
 
 <!-- ================================================================
      C. Weekly Study Record Form
 ================================================================ -->
-<section class="content-section" aria-labelledby="formHeading3">
+<section class="content-section c3-student-checkin" id="studentCheckin" aria-labelledby="formHeading3">
     <div class="content-section__header">
         <p class="c3-data-scope c3-data-scope--user">USER DATA</p>
-        <h2 class="section-heading" id="formHeading3">Future Student Study Check-in</h2>
-        <p class="section-subheading">
-            Enter what you did this week. Your study shares and week-to-week changes are calculated automatically; you do not need to work out any percentages.
-        </p>
+        <h2 class="section-heading" id="formHeading3">Weekly check-in</h2>
+        <p class="section-subheading">Add what you can; optional questions can stay blank.</p>
     </div>
 
     <div class="proto-notice" role="note">
-        <strong>Your data stays separate:</strong> Use a private user code (letters, numbers, and hyphens only). Check-ins are stored in this browser only, are not part of the research dataset, and are never used to retrain the research model. Do not enter your name, registration number, or email.
+        Saved in this browser only, separate from research data. Use a private code—never your name, ID, or email.
     </div>
 
     <form
@@ -339,12 +303,12 @@
 
         <!-- 1. Participant Reference & Week -->
         <fieldset class="form-fieldset">
-            <legend class="form-fieldset__legend">Your Code &amp; Study Week</legend>
+            <legend class="form-fieldset__legend">Your week</legend>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="participant_reference">
-                        Your User Code
+                        Private user code
                         <span class="form-label__required" aria-hidden="true">*</span>
                     </label>
                     <input
@@ -360,7 +324,7 @@
                         aria-describedby="ref_help ref_error"
                     />
                     <p class="form-help" id="ref_help">
-                        Keep using the same private code for your own weekly check-ins in this browser.
+                        Use the same code for each check-in.
                     </p>
                     <p class="form-error" id="ref_error" aria-live="polite" hidden></p>
                 </div>
@@ -390,12 +354,12 @@
 
         <!-- 2. Study Time Distribution -->
         <fieldset class="form-fieldset">
-            <legend class="form-fieldset__legend">Weekly Study Time Distribution</legend>
+            <legend class="form-fieldset__legend">Study time</legend>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="ai_study_hours">
-                        AI-Assisted Study Hours
+                        AI-assisted study hours
                         <span class="form-label__required" aria-hidden="true">*</span>
                     </label>
                     <input
@@ -412,14 +376,14 @@
                         aria-describedby="ai_hours_help ai_hours_error"
                     />
                     <p class="form-help" id="ai_hours_help">
-                        Total study time during this week in which Generative AI was actively used for academic learning activities.
+                        Approximate hours using GenAI for study.
                     </p>
                     <p class="form-error" id="ai_hours_error" aria-live="polite" hidden></p>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="independent_study_hours">
-                        Independent Study Hours
+                        Independent study hours
                         <span class="form-label__required" aria-hidden="true">*</span>
                     </label>
                     <input
@@ -436,7 +400,7 @@
                         aria-describedby="ind_hours_help ind_hours_error"
                     />
                     <p class="form-help" id="ind_hours_help">
-                        Total study time during this week completed without direct Generative AI assistance.
+                        Approximate hours studying without GenAI.
                     </p>
                     <p class="form-error" id="ind_hours_error" aria-live="polite" hidden></p>
                 </div>
@@ -455,19 +419,19 @@
                     inputmode="numeric"
                     aria-describedby="ai_sessions_help ai_sessions_error"
                 />
-                <p class="form-help" id="ai_sessions_help">Optional. Count separate study sessions where you used AI to support academic learning.</p>
+                <p class="form-help" id="ai_sessions_help">Optional.</p>
                 <p class="form-error" id="ai_sessions_error" aria-live="polite" hidden></p>
             </div>
         </fieldset>
 
         <!-- 3. Academic Context & Activity -->
         <fieldset class="form-fieldset">
-            <legend class="form-fieldset__legend">Academic Context &amp; Learning Activity</legend>
+            <legend class="form-fieldset__legend">Study context</legend>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="workload_pressure">
-                        Workload / Deadline Pressure
+                        Workload / deadline pressure
                     </label>
                     <select id="workload_pressure" name="workload_pressure" class="form-select">
                         <option value="">— Not reported —</option>
@@ -479,7 +443,7 @@
 
                 <div class="form-group">
                     <label class="form-label" for="learning_activity">
-                        Main Learning Activity
+                        Main learning activity
                         <span class="form-label__required" aria-hidden="true">*</span>
                     </label>
                     <select
@@ -498,16 +462,25 @@
                     <p class="form-error" id="activity_error" aria-live="polite" hidden></p>
                 </div>
             </div>
+            <div class="form-group">
+                <label class="form-label" for="study_methods">Study methods</label>
+                <select id="study_methods" name="study_methods" class="form-select" multiple size="5" aria-describedby="study_methods_help">
+                    {% for method in study_methods %}
+                    <option value="{{ method }}">{{ method }}</option>
+                    {% endfor %}
+                </select>
+                <p class="form-help" id="study_methods_help">Optional. Select all methods you used.</p>
+            </div>
         </fieldset>
 
         <!-- 4. Academic GenAI Prompt Behaviour -->
         <fieldset class="form-fieldset">
-            <legend class="form-fieldset__legend">Academic GenAI Prompt Behaviour</legend>
+            <legend class="form-fieldset__legend">GenAI use</legend>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="prompt_count">
-                        Academic GenAI Prompt Count
+                        Academic prompts this week
                         <span class="form-label__required" aria-hidden="true">*</span>
                     </label>
                     <input
@@ -524,14 +497,14 @@
                         aria-describedby="prompt_count_help prompt_count_error"
                     />
                     <p class="form-help" id="prompt_count_help">
-                        Number of academic GenAI prompts/interactions recorded for the study week. This prototype does not collect actual prompt text.
+                        Prompt text is not collected.
                     </p>
                     <p class="form-error" id="prompt_count_error" aria-live="polite" hidden></p>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="prompt_purpose">
-                        Primary Prompt Purpose
+                        Main purpose
                         <span class="form-label__required" aria-hidden="true">*</span>
                     </label>
                     <select
@@ -552,38 +525,19 @@
             </div>
         </fieldset>
 
-        <fieldset class="form-fieldset">
-            <legend class="form-fieldset__legend">Additional Weekly Measures</legend>
-
             <div class="form-row-2">
                 <div class="form-group">
-                    <label class="form-label" for="study_methods">Study Methods</label>
-                    <select id="study_methods" name="study_methods" class="form-select" multiple size="5" aria-describedby="study_methods_help">
-                        {% for method in study_methods %}
-                        <option value="{{ method }}">{{ method }}</option>
-                        {% endfor %}
-                    </select>
-                    <p class="form-help" id="study_methods_help">Optional. Select all methods reported for the week.</p>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="perceived_productivity">Perceived Productivity</label>
-                    <select id="perceived_productivity" name="perceived_productivity" class="form-select">
-                        <option value="">— Not reported —</option>
-                        {% for rating in productivity_ratings %}
-                        <option value="{{ rating }}">{{ rating }}</option>
-                        {% endfor %}
-                    </select>
-
-                    <label class="form-label" for="prompt_detail">Prompt Detail Rating (1–5)</label>
+                    <label class="form-label" for="prompt_detail">Prompt detail (1–5)</label>
                     <select id="prompt_detail" name="prompt_detail" class="form-select">
                         <option value="">— Not reported —</option>
                         {% for rating in range(1, 6) %}
                         <option value="{{ rating }}">{{ rating }}</option>
                         {% endfor %}
                     </select>
-
-                    <label class="form-label" for="follow_up_prompt_behaviour">How often did you use follow-up prompts?</label>
+                    <p class="form-help">How specific were your prompts on average?</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="follow_up_prompt_behaviour">Follow-up prompts</label>
                     <select id="follow_up_prompt_behaviour" name="follow_up_prompt_behaviour" class="form-select">
                         <option value="">— Not reported —</option>
                         {% for value in ["Never", "Rarely", "Sometimes", "Often", "Very often"] %}
@@ -592,78 +546,80 @@
                     </select>
                 </div>
             </div>
-
             <div class="form-group">
-                <label class="form-label" for="other_prompt_purposes">Other prompt purposes this week</label>
+                <label class="form-label" for="other_prompt_purposes">Other purposes (optional)</label>
                 <select id="other_prompt_purposes" name="other_prompt_purposes" class="form-select" multiple size="4" aria-describedby="other_prompt_purposes_help">
                     {% for purpose in prompt_purposes %}
                     <option value="{{ purpose }}">{{ purpose }}</option>
                     {% endfor %}
                 </select>
-                <p class="form-help" id="other_prompt_purposes_help">Optional. Select any additional purposes beyond your main prompt purpose.</p>
+                <p class="form-help" id="other_prompt_purposes_help">Optional.</p>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+            <legend class="form-fieldset__legend">Self-reflection</legend>
+            <div class="form-group">
+                <label class="form-label" for="perceived_productivity">How productive did your study feel?</label>
+                <select id="perceived_productivity" name="perceived_productivity" class="form-select">
+                    <option value="">— Not reported —</option>
+                    {% for rating in productivity_ratings %}
+                    <option value="{{ rating }}">{{ rating }}</option>
+                    {% endfor %}
+                </select>
             </div>
         </fieldset>
 
         <!-- Actions -->
         <div class="form-actions">
             <button type="submit" class="btn btn--primary" id="validateWeeklyBtn">
-                Save Check-in &amp; View My Analysis
+                Save Check-in
             </button>
             <button type="button" class="btn btn--outline" id="resetWeeklyBtn">
-                Reset Form
+                Clear form
             </button>
         </div>
 
     </form>
 </section>
 
-<section class="content-section c3-user-data" aria-labelledby="userDataHeading3">
+<section class="content-section c3-user-data" id="studentDashboard" aria-labelledby="userDataHeading3">
     <div class="content-section__header">
         <p class="c3-data-scope c3-data-scope--user">USER DATA ONLY</p>
-        <h2 class="section-heading" id="userDataHeading3">Your Personal Study Dashboard</h2>
-        <p class="section-subheading">
-            Personal metrics, changes, and charts below use only the weekly check-ins saved in this browser.
-        </p>
+        <h2 class="section-heading" id="userDataHeading3">My study pattern</h2>
     </div>
     <div class="c3-user-data__toolbar">
         <p id="userDataStatus" class="c3-chart-status" role="status" aria-live="polite">
-            No user-entered records saved in this browser yet.
+            No check-ins saved yet.
         </p>
         <button type="button" class="btn btn--outline" id="clearUserDataBtn" disabled>
-            Clear my entered data
+            Clear my check-ins
         </button>
     </div>
     <section class="c3-student-section" aria-labelledby="currentPatternHeading">
-        <h3 id="currentPatternHeading" class="c3-student-section__title">1. My Current Study Pattern</h3>
+        <h3 id="currentPatternHeading" class="c3-student-section__title">This week</h3>
         <div id="userCurrentPattern" class="c3-user-analysis__grid">
-            <p class="c3-user-data__empty">Your latest check-in will appear here.</p>
+            <p class="c3-user-data__empty">Your latest check-in appears here.</p>
         </div>
     </section>
 
-    <p class="c3-data-note">
-        USER DATA is saved only in this browser and is not uploaded to, mixed with, or used to retrain the RESEARCH DATA model. Clearing removes only these browser-saved check-ins.
-    </p>
     <div id="userParticipantTabs" class="c3-user-data__tabs" role="tablist" aria-label="User check-in codes" hidden></div>
     <section class="c3-student-section" aria-labelledby="weeklyTrendHeading">
-        <h3 id="weeklyTrendHeading" class="c3-student-section__title">2. My Weekly Trend</h3>
-        <p class="c3-data-note">These are your own reported values. Productivity and workload are shown using their ordered survey categories; they are not objective performance scores.</p>
+        <h3 id="weeklyTrendHeading" class="c3-student-section__title">Weekly trend</h3>
         <div id="userParticipantCharts" class="c3-user-data__charts" role="tabpanel" aria-live="polite">
             <p class="c3-user-data__empty">Save a check-in to see your personal weekly trend charts.</p>
         </div>
     </section>
 
     <section class="c3-student-section" aria-labelledby="keyInsightHeading">
-        <h3 id="keyInsightHeading" class="c3-student-section__title">3. My Key Insight</h3>
+        <h3 id="keyInsightHeading" class="c3-student-section__title">Insight</h3>
         <div id="userKeyInsight" class="c3-student-insight" role="status" aria-live="polite">
-            <p>Evidence-based insights use only your available valid weekly observations. Single-week descriptions are available first; comparisons and trends require more observed weeks.</p>
+            <p>Insights appear when your recorded weeks provide enough evidence.</p>
         </div>
     </section>
 
     <section class="c3-student-section" aria-labelledby="modelPredictionHeading">
-        <h3 id="modelPredictionHeading" class="c3-student-section__title">4. Model Prediction</h3>
-        <p class="c3-data-note">
-            Model validation metrics describe predictive performance on research data. They are separate from recommendation usefulness and any behavioural changes observed in your check-ins.
-        </p>
+        <h3 id="modelPredictionHeading" class="c3-student-section__title">Next-week prediction</h3>
         <div id="userModelPrediction" class="c3-user-analysis__prediction" role="status" aria-live="polite">
             <strong>Predicted next-week AI Study Share</strong>
             <p>Prediction will become available after the research model has been trained and validated.</p>
@@ -671,52 +627,36 @@
     </section>
 
     <section class="c3-student-section" aria-labelledby="modelFactorsHeading">
-        <h3 id="modelFactorsHeading" class="c3-student-section__title">5. What May Be Affecting This Pattern</h3>
+        <h3 id="modelFactorsHeading" class="c3-student-section__title">Prediction factors</h3>
         <div id="userModelFactors" class="c3-student-factor-list">
-            <p>Model factors will appear when a validated prediction is available.</p>
+            <p>Available when a validated prediction is ready.</p>
         </div>
     </section>
 
     <section class="c3-student-section" aria-labelledby="recommendationsHeading">
-        <h3 id="recommendationsHeading" class="c3-student-section__title">6. Personal Recommendation</h3>
-        <p class="c3-data-note">
-            These are evidence-informed reflection prompts, not diagnoses or guaranteed interventions. A cited source supports the learning strategy or reflection framework—not a causal interpretation of your personal data.
-        </p>
+        <h3 id="recommendationsHeading" class="c3-student-section__title">Suggestions</h3>
         <div id="userRecommendations" class="c3-student-recommendations">
-            <p>Research-grounded reflection prompts appear when your check-in provides enough evidence for one.</p>
+            <p>Suggestions appear when your check-ins provide enough evidence.</p>
         </div>
     </section>
     <section class="c3-student-section" aria-labelledby="recommendationTrackingHeading">
-        <h3 id="recommendationTrackingHeading" class="c3-student-section__title">Recommendation Follow-up</h3>
-        <p class="c3-data-note">
-            Shown recommendations, optional helpfulness feedback, and later check-in measures are saved only in this browser. Changes after a recommendation are descriptive and do not show that the recommendation caused them.
-        </p>
-        <h4>1. Student-reported recommendation usefulness</h4>
-        <p class="c3-data-note">
-            Helpfulness ratings measure reported usefulness only; they do not establish whether a recommendation was followed or adopted.
-        </p>
+        <h3 id="recommendationTrackingHeading" class="c3-student-section__title">Your feedback</h3>
+        <p class="c3-data-note">Ratings and later changes are descriptive, not causal. Model performance is shown separately.</p>
+        <h4>Recommendation usefulness</h4>
         <div id="recommendationUsefulnessSummary" class="c3-user-analysis__grid" aria-live="polite">
             <p class="c3-user-data__empty">Tracking begins when recommendations are shown.</p>
         </div>
-        <h4>2. Observed behavioural change</h4>
-        <p class="c3-data-note">
-            The dashboard compares the indicator at the time a recommendation was shown with the next available weekly check-in. This observation is not a causal effect estimate.
-        </p>
+        <h4>Observed behaviour</h4>
         <div id="recommendationBehaviorSummary" aria-live="polite">
             <p class="c3-user-data__empty">Follow-up comparisons appear after a later weekly check-in.</p>
         </div>
-        <h4>3. Research model prediction performance</h4>
-        <p class="c3-data-note">
-            Model validation metrics are reported only in the Model Prediction section above. They are not combined with usefulness ratings or observed behavioural changes.
-        </p>
     </section>
     <section class="c3-student-next-step" aria-labelledby="nextCheckinHeading">
         <div>
-            <h3 id="nextCheckinHeading">7. Next-Week Check-in</h3>
-            <p>Keep your personal trend current with a short check-in for your next study week.</p>
+            <h3 id="nextCheckinHeading">Next check-in</h3>
         </div>
         <button type="button" class="btn btn--primary" id="nextWeekCheckinButton">
-            Enter next week's information
+            Add next week's check-in
         </button>
     </section>
 </section>
@@ -732,50 +672,23 @@
     hidden
 >
     <div class="content-section__header">
-        <h2 class="section-heading" id="previewHeading3">Input Validation &amp; Record Preview</h2>
+        <h2 class="section-heading" id="previewHeading3">Check-in result</h2>
     </div>
 
     <!-- Success state -->
     <div id="validationSuccessBlock" hidden>
         <div class="validation-success-banner" role="status">
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            Check-in saved in this browser. Your personalised analysis is shown in USER DATA.
+            Saved in this browser. Your analysis is below.
         </div>
 
-        <h3 class="subsection-heading">Saved Weekly Record</h3>
-        <p class="preview-disclaimer">
-            Saved in this browser only; it is not uploaded or included in the research dataset.
-        </p>
-
+        <h3 class="subsection-heading">Your entry</h3>
         <div class="summary-table-wrap">
             <table class="summary-table" aria-label="Validated weekly record summary">
                 <tbody id="weeklyRecordSummaryBody"></tbody>
             </table>
         </div>
 
-        <h3 class="subsection-heading">Validation Checks Passed</h3>
-        <ul class="check-list" aria-label="Validation checks passed">
-            <li class="check-list__item check-list__item--pass">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                Required fields complete
-            </li>
-            <li class="check-list__item check-list__item--pass">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                Numerical values valid (study hours &amp; prompt count)
-            </li>
-            <li class="check-list__item check-list__item--pass">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                Academic categories valid
-            </li>
-            <li class="check-list__item check-list__item--pass">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                Anonymous participant reference
-            </li>
-            <li class="check-list__item check-list__item--pass">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                Prototype validation does not accept or display prompt text
-            </li>
-        </ul>
     </div>
 
     <!-- Error state -->
@@ -792,12 +705,11 @@
 <!-- ================================================================
      E. Behavioural Indicator Definitions
 ================================================================ -->
+<details class="c3-definitions">
+    <summary>About these measures</summary>
 <section class="content-section" aria-labelledby="indicatorsHeading">
     <div class="content-section__header">
-        <h2 class="section-heading" id="indicatorsHeading">Behavioural Indicator Definitions</h2>
-        <p class="section-subheading">
-            Weekly descriptive summaries update as each dataset is added. Within-participant shift is shown only after the same participant has valid observations in at least two weeks. Self-reported measures and workload comparisons are not causal or validated psychometric scores.
-        </p>
+        <h2 class="section-heading" id="indicatorsHeading">Measure definitions</h2>
     </div>
 
     <div class="card-grid card-grid--3">
@@ -813,6 +725,7 @@
         {% endfor %}
     </div>
 </section>
+</details>
 
 
 {% endblock %}

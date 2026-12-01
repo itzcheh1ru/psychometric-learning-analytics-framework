@@ -188,8 +188,7 @@ def test_student_dashboard_separates_recommendation_follow_up_from_model_metrics
     html = response.get_data(as_text=True)
     assert 'id="recommendationUsefulnessSummary"' in html
     assert 'id="recommendationBehaviorSummary"' in html
-    assert "Student-reported recommendation usefulness" in html
-    assert "Observed behavioural change" in html
-    assert "Research model prediction performance" in html
-    assert "do not show that the recommendation caused them" in html
-    assert "do not establish whether a recommendation was followed or adopted" in html
+    assert "Recommendation usefulness" in html
+    assert "Observed behaviour" in html
+    assert "Model performance is shown separately" in html
+    assert "not causal" in html

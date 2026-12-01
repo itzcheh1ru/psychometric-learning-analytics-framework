@@ -214,22 +214,31 @@ def validate_weekly_record(data: Any) -> ValidationResult:
 
     if "other_prompt_purposes" in data:
         raw_other_purposes = data["other_prompt_purposes"]
-        if (
-            not isinstance(raw_other_purposes, list)
-            or any(
-                not isinstance(purpose, str)
-                or purpose.strip() not in PROMPT_PURPOSES
-                for purpose in raw_other_purposes
-            )
+        if isinstance(raw_other_purposes, list):
+            other_purposes = raw_other_purposes
+        elif isinstance(raw_other_purposes, str):
+            other_purposes = [
+                purpose.strip()
+                for purpose in raw_other_purposes.split(";")
+                if purpose.strip()
+            ]
+        else:
+            other_purposes = None
+
+        if other_purposes is None or any(
+            not isinstance(purpose, str)
+            or purpose.strip() not in PROMPT_PURPOSES
+            for purpose in other_purposes
         ):
             errors.append(
-                "Other prompt purposes must be a list of accepted categories."
+                "Other prompt purposes must be accepted categories supplied "
+                "as a list or normalized semicolon-delimited string."
             )
         else:
             sanitized["other_prompt_purposes"] = ";".join(
                 dict.fromkeys(
                     purpose.strip()
-                    for purpose in raw_other_purposes
+                    for purpose in other_purposes
                 )
             )
 

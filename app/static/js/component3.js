@@ -40,7 +40,7 @@
     var REQUIRED_FIELDS = [
         {
             id: "participant_reference",
-            label: "Your User Code",
+            label: "Private user code",
             errorId: "ref_error"
         },
         {
@@ -50,22 +50,22 @@
         },
         {
             id: "ai_study_hours",
-            label: "AI-Assisted Study Hours",
+            label: "AI-assisted study hours",
             errorId: "ai_hours_error"
         },
         {
             id: "independent_study_hours",
-            label: "Independent Study Hours",
+            label: "Independent study hours",
             errorId: "ind_hours_error"
         },
         {
             id: "learning_activity",
-            label: "Learning Activity",
+            label: "Main learning activity",
             errorId: "activity_error"
         },
         {
             id: "prompt_count",
-            label: "Prompt Count",
+            label: "Academic prompts this week",
             errorId: "prompt_count_error"
         },
         {
@@ -79,22 +79,22 @@
     var FIELD_LABELS = {
 
         participant_reference:
-            "Your User Code",
+            "Private user code",
 
         study_week:
             "Study Week",
 
         ai_study_hours:
-            "AI-Assisted Study Hours",
+            "AI-assisted study hours",
 
         independent_study_hours:
-            "Independent Study Hours",
+            "Independent study hours",
 
         learning_activity:
-            "Main Learning Activity",
+            "Main learning activity",
 
         prompt_count:
-            "Academic GenAI Prompt Count",
+            "Academic prompts this week",
 
         prompt_purpose:
             "Primary Prompt Purpose",
@@ -976,7 +976,7 @@
                     userModelFactors,
                     "p",
                     "",
-                    "Top model-contributing factors will appear after a validated model provides an explanation. No factors are inferred from the research dashboard."
+                    "Top model-contributing factors will appear after a validated model provides an explanation. No factors are inferred from research data."
                 );
             } else {
                 var factorList = document.createElement("ul");
@@ -1280,7 +1280,7 @@
             userParticipantCharts.innerHTML =
                 '<p class="c3-user-data__empty">Save a check-in below to create a user-code tab and view its charts.</p>';
             userDataStatus.textContent =
-                "No user-entered records saved in this browser yet.";
+                "No check-ins saved yet.";
             if (nextWeekCheckinButton) {
                 nextWeekCheckinButton.disabled = false;
                 nextWeekCheckinButton.textContent = "Enter your first check-in";
@@ -1289,7 +1289,7 @@
                 userCurrentPattern,
                 "p",
                 "c3-user-data__empty",
-                "Your latest check-in will appear here."
+                "Your latest check-in appears here."
             );
             clearAndAppend(
                 userKeyInsight,
@@ -5061,7 +5061,7 @@
                     payload.privacy.minimum_group_size + ".";
             } else {
                 status.textContent =
-                    "Cohort dashboard loaded using aggregate-only statistics. Minimum group size: " +
+                    "Cohort overview loaded using aggregate-only statistics. Minimum group size: " +
                     payload.privacy.minimum_group_size + ".";
             }
             if (payload.status === "suppressed") {
@@ -5070,9 +5070,9 @@
             }
         } catch (error) {
             status.textContent =
-                "Cohort dashboard could not be loaded: " + error.message;
+                "Cohort overview could not be loaded: " + error.message;
             status.classList.add("is-error");
-            console.error("Instructor Component 3 dashboard error:", error);
+            console.error("Instructor Component 3 cohort overview error:", error);
         }
     }
 
@@ -5089,6 +5089,31 @@
              * Load only data provided by the backend.
              * JavaScript does not calculate research findings.
              */
+            var researchPanel =
+                document.getElementById("researchPanel");
+            if (researchPanel) {
+                researchPanel.addEventListener(
+                    "toggle",
+                    function () {
+                        if (
+                            !researchPanel.open ||
+                            !window.Chart ||
+                            typeof window.Chart.getChart !== "function"
+                        ) {
+                            return;
+                        }
+                        researchPanel.querySelectorAll("canvas").forEach(
+                            function (canvas) {
+                                var chart =
+                                    window.Chart.getChart(canvas);
+                                if (chart) {
+                                    chart.resize();
+                                }
+                            }
+                        );
+                    }
+                );
+            }
 
             loadComponent3Summary();
             loadModelStatus();
