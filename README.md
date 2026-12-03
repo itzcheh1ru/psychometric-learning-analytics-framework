@@ -7,7 +7,6 @@
 ![AI](https://img.shields.io/badge/Focus-Generative%20AI-orange)
 ![Status](https://img.shields.io/badge/Status-Integrated%20Research%20Platform-brightgreen)
 ![Dev Branch](https://img.shields.io/badge/Dev%20Branch-it23426580-blueviolet)
-![Tests](https://img.shields.io/badge/Tests-251%20Passing-success)
 
 ---
 
@@ -67,7 +66,7 @@ Component 1 has been developed as an engaging, student-friendly self-reflection 
 
 ## Component 1 — Preliminary Version 4 Model Architecture & Benchmarks
 
-> ⏳ **Research Stage Notice:** Undergraduate survey collection is **ongoing**. The deployed Version 4 model ($N = 375$) is a **preliminary working model** kept active while data collection continues; its metrics below are historical preliminary results, not the final research accuracy. Once collection concludes, final training and safe artifact swap will run via [`run_final_training_pipeline.py`](component1_streamlit_v4/scripts/run_final_training_pipeline.py) (see [`PP2_SECURITY_PRIVACY_AND_VIVA_GUIDE.md`](component1_streamlit_v4/progress_evaluation/PP2_SECURITY_PRIVACY_AND_VIVA_GUIDE.md)).
+Undergraduate survey collection is ongoing. The deployed Version 4 model was developed on the preliminary cohort ($N=375$). All benchmarks in this section are preliminary. The 75-record historical holdout has already been examined during development. Final training and independent validation are pending.
 
 ### Champion Architecture (Preliminary Version 4)
 - **Model:** Calibrated Thresholded Ridge Regressor (Ordinal, $\alpha = 30.0$)
@@ -97,19 +96,32 @@ Component 1 has been developed as an engaging, student-friendly self-reflection 
   - **Medium Risk:** Continuous Score $> 2.667$ and $\le 3.500$
   - **High Risk:** Continuous Score $> 3.500$
 
-### Scientific Limitation Disclaimer
-> ⚠️ Achieving 90% classification accuracy on this 3-class self-report psychometric construct without circular item leakage is psychometrically and statistically impossible. The obtained results ($R^2 = 0.446$, ROC-AUC $= 0.758$) represent the defensible scientific limit of this behavioral survey dataset.
+### Benchmark and reference provenance
+
+- The deployed estimator uses 68 features. The shipped metadata's training-only CV accuracy of 54.67% and Macro-F1 of 0.5495 describe the compact 51-feature ablation. The corresponding full-model results are 53.93% and 0.5419.
+- The shipped metadata records historical holdout log-loss of 0.8776. The reconciled audit reports 0.8803 for the full 68-feature replay and 0.9057 for the 20-input replay. The exact source of the 0.0027 difference between the full-model values remains unverified. Use the reconciled audit values when reporting these comparisons. [Historical error analysis](component1_streamlit_v4/reports/UI_20_INPUT_HISTORICAL_ERROR_ANALYSIS.md) · [PP2 metric reconciliation](component1_streamlit_v4/progress_evaluation/PP2_SECURITY_PRIVACY_AND_VIVA_GUIDE.md)
+- The active metadata supplies the imputation medians and LinearSHAP background means. The binary-feature means are consistent with the 375-record cohort. The exact source split for these values and the imputation medians remains to be verified against the private reproducibility records.
+- High-Risk recall was 50.00% on the exposed holdout. The 20-input figures come from replaying browser-shaped payloads through inference. Student usability testing and independent validation remain separate pending activities.
+
+### Candidate workflow after data collection and approval
+
+1. Assign stable pseudonymous `study_id` values across all cohorts. Maintain a private historical roster of every previously examined respondent. Have the evaluation custodian keep the untouched 27-column assessment cohort and its one-column `study_id` roster separate from development. Use the [blank cohort template](component1_streamlit_v4/progress_evaluation/independent_cohort_template.csv) for reserved assessment records.
+2. Before fitting, the custodian runs [`evaluate_candidate.py reserve`](component1_streamlit_v4/scripts/evaluate_candidate.py) with `--input`, `--reserved-roster`, `--cohort-key-file`, `--out-manifest`, and `--confirm-untouched`. Use the same private key file of at least 32 random bytes throughout. The training operator receives only the blinded reservation manifest.
+3. Use [`run_final_training_pipeline.py`](component1_streamlit_v4/scripts/run_final_training_pipeline.py) with `--input`, `--historical-roster`, `--reservation-manifest`, `--cohort-key-file`, and a new `--output-dir` outside the repository. The new development input can be a prepared CSV with `study_id`, `consent`, the 68 named features, and `co_score`. An Excel input requires `--forms-schema`, a reviewed JSON mapping of canonical fields to exact Forms headers, including `study_id`, `submission_id`, and `consent`, plus declared ignored headers. Use `--historical-development` and, where needed, `--historical-forms-schema` to include eligible historical records. Keep the historical roster complete even when some records are excluded from training.
+4. The runner rejects duplicate or overlapping identities and selects the exportable Ridge variant by development-only repeated-CV macro-F1. High-Risk recall, log-loss, and the smaller alpha break ties in that order. Other classifiers are reported as comparisons. The default preserves V4 cutoffs. Supervisor approval is required before choosing development-derived tertiles. Keep the staged artifact triplet, development manifest, and summary private.
+5. Freeze the selected candidate before the custodian runs `evaluate_candidate.py evaluate` with the reserved `--input`, `--cohort-key-file`, `--reservation-manifest`, `--development-manifest`, `--candidate-model`, `--candidate-continuous-model`, `--candidate-metadata`, and private `--out-json`. It verifies cohort membership and artifact hashes, then compares the candidate and tracked V4 on the same 20 questionnaire inputs. The aggregate report covers class performance, calibration, continuous error, and LinearSHAP checks. A separate [independent cohort evaluator](component1_streamlit_v4/scripts/evaluate_independent_cohort.py) remains available for prospective independent validation.
+6. After approval, stage the matched candidate artifact triplet with `COMPONENT1_MODEL_PATH`, `COMPONENT1_CONTINUOUS_MODEL_PATH`, and `COMPONENT1_METADATA_PATH`. Verify its displayed version, cutoffs, status endpoint, and questionnaire results. Clear all three overrides to restore the tracked V4 triplet. Use these scripts for prospective work and the historical replay for the archival 75-record benchmark.
 
 ---
 
 ## Technology Stack
 
 - **Runtime:** Python 3.11 – 3.13 (Verified on Python 3.13.3 macOS/ARM64)
-- **Web Framework:** Flask 3.1.0, Jinja2, Werkzeug 3.1.3
-- **Machine Learning & Inference:** scikit-learn 1.7.1 (pinned to match trained model serialization), joblib 1.6.0, NumPy 2.5.4, SciPy 1.18.1
-- **Data Processing & Analytics:** Pandas 3.0.6, openpyxl 3.1.5
+- **Web Framework:** Flask 3.1.0 with Jinja2 and Werkzeug
+- **Machine Learning & Inference:** scikit-learn 1.7.1 (pinned to match trained model serialization), joblib, NumPy, and SciPy
+- **Data Processing & Analytics:** pandas and openpyxl
 - **Production Server:** Gunicorn 26.2.0 (WSGI)
-- **Testing:** pytest 9.1.1
+- **Testing:** pytest, installed separately from the runtime dependencies
 - **Frontend:** Responsive Semantic HTML5, CSS3 Custom Properties (Design System), Vanilla JavaScript (No heavy frameworks)
 - **Alternative Development Suite:** Streamlit (standalone interactive research app in `component1_streamlit_v4/`)
 
@@ -165,7 +177,7 @@ psychometric-learning-analytics-framework/
 │   ├── plots/                            # Calibration, ROC, SHAP waterfall/beeswarm plots
 │   ├── progress_evaluation/              # Panel reports & executive summaries
 │   ├── reports/                          # CV, test, and per-class evaluation CSVs
-│   ├── scripts/                          # preprocess_v4.py, train_model_v4.py
+│   ├── scripts/                          # Historical tooling, future training and cohort evaluation
 │   └── verification/                     # Model integrity & scenario verification suites
 │
 ├── data/                                 # Research Data Directories (No PII Committed)
@@ -176,7 +188,7 @@ psychometric-learning-analytics-framework/
 ├── docs/
 │   └── architecture.md                   # Complete architectural specification
 │
-└── tests/                                # Automated Test Suites (251 Tests)
+└── tests/                                # Automated test suites
     ├── conftest.py                       # Test client fixtures & env setup
     ├── test_app.py                       # Shared application & route tests (167 tests)
     ├── test_component1_v4_scenarios.py   # C1 eight regression scenarios (8 tests)
@@ -216,7 +228,7 @@ source .venv/bin/activate
 pip install -r requirements.txt pytest
 ```
 
-> ℹ️ **Cross-OS Compatibility Note:** `gunicorn==26.2.0` targets POSIX systems (macOS/Linux). On **Windows** (native PowerShell/cmd without WSL2), install runtime packages excluding `gunicorn` (plus `waitress` for local production-style serving) and start the app with `flask --app app run --port 5001` or `waitress-serve --port=5001 --call app:create_app`. Note also that Component 2's R/`lavaan` modeling runs offline and is **not** required to boot Flask.
+On native Windows, omit POSIX-only `gunicorn` and use the Flask development server or a Windows-compatible WSGI server. Component 2’s offline R/`lavaan` analysis is separate from Flask startup. The future Component 1 training tools use the numerical packages and Excel reader in `requirements.txt`. Matplotlib supports historical plotting. Archived Streamlit, experiment, and notebook workflows may also require separate packages such as Streamlit, SHAP, Seaborn, CatBoost, LightGBM, XGBoost, and Jupyter tooling.
 
 ---
 
@@ -225,23 +237,12 @@ pip install -r requirements.txt pytest
 ### 1. Shared Flask Research Dashboard (Primary Integrated Application)
 The primary delivery vehicle for the research framework is the Flask web application hosting all four components, the cross-component dashboard, and the student self-reflection tool:
 ```bash
-# Start local development server
-python app.py
+python -m flask --app app:create_app run --host 127.0.0.1 --port 5001
 ```
-Or with Flask CLI in debug mode:
-```bash
-flask --app app run --debug
-```
-Open your browser at: **[http://127.0.0.1:5000](http://127.0.0.1:5000)**
+Run this from the repository root with `.venv` activated and open [http://127.0.0.1:5001](http://127.0.0.1:5001). Set `--port` to an available port if 5001 is in use.
 
 ### 2. Production WSGI Server (Gunicorn)
-```bash
-# Run using the dedicated WSGI module
-gunicorn wsgi:app
-
-# Custom binding on port 8000
-gunicorn --bind 0.0.0.0:8000 wsgi:app
-```
+After the team approves production configuration, set `FLASK_ENV=production` and supply a securely managed `SECRET_KEY`. Run the dedicated WSGI entry point behind the approved reverse proxy, for example with `gunicorn --bind 127.0.0.1:8000 wsgi:app`.
 
 ### 3. Standalone Streamlit Research App (Component 1 Researcher Suite)
 For internal model experimentation, comparative candidate model diagnostics, ROC curves, calibration plots, and SHAP beeswarm visualizations, a standalone Streamlit application is available:
@@ -251,7 +252,7 @@ streamlit run component1_streamlit_v4/integration/app_ui_v4.py
 Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 
 > 📌 **Difference Between Flask and Streamlit:**
-> - The **Flask Application** (`app.py` on port 5000) is the official shared multi-component research platform providing the unified navigation shell, REST APIs, and the student-facing self-reflection assessment.
+> - The **Flask application** started by `app:create_app` provides the shared navigation, component APIs, and student assessment.
 > - The **Streamlit Application** (`component1_streamlit_v4/` on port 8501) is a specialized researcher testbed utilized during model development to compare all 7 Version 4 candidate estimators and inspect full diagnostic figures.
 
 ---
@@ -260,14 +261,15 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 
 | Page / View | URL | Purpose |
 |---|---|---|
-| **Home / Overview** | `http://127.0.0.1:5000/` | Research framework landing page and introduction |
-| **Research Dashboard** | `http://127.0.0.1:5000/dashboard` | Main shared dashboard with component summaries and presentation mode |
-| **Presentation Mode** | `http://127.0.0.1:5000/dashboard?presentation=1` | Widescreen projector view (sidebar collapsed, expanded charts) |
-| **Framework Integration** | `http://127.0.0.1:5000/framework/` | Multi-component complementary evidence integration view |
-| **Component 1 (Active)** | `http://127.0.0.1:5000/component1/` | **AI-Assisted Learning Self-Reflection** assessment & prediction tool |
-| **Component 2** | `http://127.0.0.1:5000/component2/` | Algorithmic Trust & Verification SEM construct explorer |
-| **Component 3** | `http://127.0.0.1:5000/component3/` | Longitudinal study pattern analytics and weekly diary preview |
-| **Component 4** | `http://127.0.0.1:5000/component4/` | Cognitive engagement and recall retention protocol explorer |
+| **Home / Overview** | `http://127.0.0.1:5001/` | Research framework landing page and introduction |
+| **Research Dashboard** | `http://127.0.0.1:5001/dashboard` | Main shared dashboard with component summaries and presentation mode |
+| **Presentation Mode** | `http://127.0.0.1:5001/dashboard?presentation=1` | Widescreen projector view (sidebar collapsed, expanded charts) |
+| **Framework Integration** | `http://127.0.0.1:5001/framework/` | Multi-component complementary evidence integration view |
+| **Project** | `http://127.0.0.1:5001/project` | Research project background |
+| **Component 1 (Active)** | `http://127.0.0.1:5001/component1/` | **AI-Assisted Learning Self-Reflection** assessment & prediction tool |
+| **Component 2** | `http://127.0.0.1:5001/component2/` | Algorithmic Trust & Verification SEM construct explorer |
+| **Component 3** | `http://127.0.0.1:5001/component3/` | Longitudinal study pattern analytics and weekly diary preview |
+| **Component 4** | `http://127.0.0.1:5001/component4/` | Cognitive engagement and recall retention protocol explorer |
 
 ---
 
@@ -293,6 +295,7 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
         "ai_time_per_week": 3,
         "tools_used": ["ChatGPT", "Google Gemini"],
         "Q20_task_delegation_freq": 3,
+        "tasks_delegated": ["Explaining concepts"],
         "Q1_direct_use_freq": 3,
         "Q22_effort_on_ai_answers": 3,
         "Q2_verify_info": 3,
@@ -350,7 +353,7 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 The test suite covers shared application routes, security headers, Component 1 inference scenarios, LinearSHAP explanations, Component 3 longitudinal chart logic, and Component 4 retention analysis.
 
 ```bash
-# Run complete test suite (251 tests)
+# Run the complete Flask suite with isolated software fixtures
 .venv/bin/python -m pytest tests/ -v
 
 # Run targeted Component 1 regression, security & cohort validation suites
@@ -363,13 +366,7 @@ The test suite covers shared application routes, security headers, Component 1 i
 .venv/bin/python -m pytest tests/test_component4_retention.py -v
 ```
 
-### Verified Test Results: **251 passed, 0 failed (100% pass rate)**
-- `tests/test_app.py`: **167 passed** (Framework integration, security headers, WSGI, presentation mode, error handlers, and component UI routes)
-- `tests/test_component1_v4_scenarios.py`: **8 passed** (Low, Medium, High risk, empty input guard, out-of-range clamping, dirty text handling)
-- `tests/test_component1_v4_workflow.py`: **12 passed** (Model loading, 68-feature schema, zero target leakage, calibrated probabilities, LinearSHAP)
-- `tests/test_component1_validation_and_security.py`: **25 passed** (Faculty slug mapping, 68-feature partition, API validation & 503/500 safety, model replacement/rollback, future training workflow, cohort evaluator safeguards)
-- `tests/test_component3_longitudinal_charts.py`: **17 passed** (Weekly study shares, prompt counts, workload comparisons, coverage tables)
-- `tests/test_component4_retention.py`: **22 passed** (Condition A vs. B counterbalanced protocol, retention metrics, session verification)
+The December 2026 integration run collected and passed all **288 tests** on macOS with Python 3.13.3. The suite includes 37 new cases for model display, Forms intake, cohort isolation, and candidate evaluation. The training and rollback regression fits only temporary software fixtures and checks restoration of the tracked V4 model.
 
 ---
 

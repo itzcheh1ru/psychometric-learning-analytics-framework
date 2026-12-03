@@ -229,7 +229,7 @@ Continuous Target Scale [1.0, 5.0]             Feature Alignment & Transformatio
                    Ridge Regressor (V4)
                             ▼
             Threshold Decision Logic & Probability
-        Low: [1.0, 2.5] | Med: (2.5, 3.5] | High: (3.5, 5.0]
+        Low: [1.0, 2.667] | Med: (2.667, 3.500] | High: (3.500, 5.0]
                             ▼
               LinearSHAP Feature Attribution
                phi_j = beta_j * (x_j - x_bar_j)
@@ -244,14 +244,15 @@ Continuous Target Scale [1.0, 5.0]             Feature Alignment & Transformatio
 
 - **Architecture:** Calibrated Thresholded Ridge Regressor with exact closed-form LinearSHAP attributions.
 - **Artifacts:**
-  - `models/thresholded_ridge_v4.joblib`: Serialized scikit-learn Pipeline (imputer, scaler, Ridge regressor with optimal L2 regularisation).
+  - `models/thresholded_ridge_v4.joblib`: Serialized Ridge estimator with cutoff and calibration parameters.
+  - `models/continuous_regressor_v4.joblib`: Serialized continuous Ridge regressor.
   - `models/pipeline_metadata_v4.json`: Comprehensive configuration, feature names, baseline means, thresholds, and cross-validation performance metrics.
 - **Inference Pipeline:**
   1. **Input Alignment:** Receives questionnaire responses (dict), aligns against the 68 expected training columns, and imputes missing optional items using precomputed training medians.
   2. **Continuous Prediction:** Computes continuous score $\hat{y} = \mathbf{x}^T \boldsymbol{\beta} + \beta_0$, clamped to $[1.0, 5.0]$.
   3. **Ordinal Categorisation:**
-     $$\text{Risk Level} = \begin{cases} \text{Low Risk} & \text{if } \hat{y} \le 2.5 \\ \text{Medium Risk} & \text{if } 2.5 < \hat{y} \le 3.5 \\ \text{High Risk} & \text{if } \hat{y} > 3.5 \end{cases}$$
-  4. **Calibrated Probabilities:** Calibrated 3-class distribution ($P_{\text{low}}, P_{\text{med}}, P_{\text{high}}$) computed via standardized Gaussian CDF distance margins around decision thresholds ($t_1=2.5, t_2=3.5$).
+     $$\text{Risk Level} = \begin{cases} \text{Low Risk} & \text{if } \hat{y} \le 2.667 \\ \text{Medium Risk} & \text{if } 2.667 < \hat{y} \le 3.500 \\ \text{High Risk} & \text{if } \hat{y} > 3.500 \end{cases}$$
+  4. **Calibrated Probabilities:** Calibrated 3-class distribution ($P_{\text{low}}, P_{\text{med}}, P_{\text{high}}$) computed via standardized Gaussian CDF distance margins around V4 decision thresholds ($t_1=2.667, t_2=3.500$).
   5. **Explainability (LinearSHAP):** Exact closed-form Shapley values computed as:
      $$\phi_j = \beta_j \cdot (x_j - \bar{x}_j)$$
      Identifies top risk-increasing and risk-mitigating behavioural contributors without sampling approximations.
@@ -264,7 +265,7 @@ Continuous Target Scale [1.0, 5.0]             Feature Alignment & Transformatio
 - `model_service.py`: `CognitiveOffloadingModelService` singleton bridging Flask routes with `Component1IntegrationServiceV4`.
 - `routes/component1.py`:
   - `GET /component1/`: Interactive assessment UI rendering dynamic survey controls and prediction cards.
-  - `GET /api/component1/status`: Reports `model_trained: true`, `prediction_available: true`, `version: 4.0.0`, champion model architecture, and feature counts.
+  - `GET /api/component1/status`: Reports readiness, the active artifact version (`v4_performance_experiments` for V4), model architecture, and feature count.
   - `POST /api/component1/predict`: Live inference endpoint returning risk class, continuous score, calibrated probabilities, and top SHAP attributions.
   - `POST /api/component1/validate-input`: Pre-prediction schema validation endpoint.
 - `component1_streamlit_v4/`: Standalone Streamlit application providing interactive parameter exploration and real-time risk simulation.
