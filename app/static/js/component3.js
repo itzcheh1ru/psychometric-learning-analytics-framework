@@ -2792,7 +2792,7 @@
                                 false;
 
                             submitBtn.textContent =
-                                "Save Check-in & View My Analysis";
+                                "Save weekly check-in";
 
                         }
 
