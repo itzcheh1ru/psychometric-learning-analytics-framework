@@ -1,0 +1,10 @@
+# Psychometric Learning Analytics Framework
+
+- Extend the existing Flask application. Route blueprints call component services and render Jinja templates with static CSS and JavaScript. The framework presents each component's evidence independently.
+- Scope research changes to Component 1 unless the user authorizes work on another component. Coordinate shared changes with the affected teammates, including production configuration and public deployment.
+- Inspect the repository root, branch, remote, status, and relevant code before editing. Preserve existing local work. Remove only verified disposable files and keep historical datasets, evidence, scripts, notebooks, tests, and teammate artifacts intact.
+- Keep identifiable participant data and credentials outside Git. Prefer aggregate, de-identified outputs. Distinguish preliminary historical results, prospective reserved evaluation, independent validation, and student usability testing.
+- Keep the tracked preliminary V4 artifact triplet and validated questionnaire, mappings, thresholds, and explanations stable. Wait for explicit approval and the final dataset before research training or recalibration. Questionnaire changes and model activation also require explicit approval.
+- Stage authorized candidates using the three `COMPONENT1_*_PATH` overrides with trusted, matched artifacts. Verify the questionnaire-to-model flow, displayed model details, and rollback to the default V4 triplet.
+- Prefer small, readable changes that preserve supported behavior. Reuse project code and the existing `.venv`. Run relevant regression tests, plus the integrated suite after team merges, and report any exclusion or verification gap. Keep software fixtures separate from research data and deployed artifacts.
+- Create commits and push only with explicit authorization. Use Conventional Commits on `it23426580` and push only to `origin/it23426580`. Preserve published history and integrate into `main` through reviewed pull requests with passing tests.
