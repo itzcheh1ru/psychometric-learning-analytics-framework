@@ -29,6 +29,8 @@
 
     var VALIDATE_URL = "/api/component3/validate-weekly-record";
     var USER_ANALYSIS_URL = "/api/component3/student/analyze";
+    var PRELIMINARY_STATUS_URL = "/api/component3/preliminary/status";
+    var PRELIMINARY_PREDICTION_URL = "/api/component3/preliminary/predict";
     var USER_RECORDS_KEY = "component3.userWeeklyRecords.v1";
     var RECOMMENDATION_TRACKING_KEY =
         "component3.recommendationTracking.v1";
@@ -178,6 +180,15 @@
 
     var userModelFactors =
         document.getElementById("userModelFactors");
+
+    var preliminaryModelStatus =
+        document.getElementById("preliminaryModelStatus");
+
+    var preliminaryModelPrediction =
+        document.getElementById("preliminaryModelPrediction");
+
+    var preliminaryModelFactors =
+        document.getElementById("preliminaryModelFactors");
 
     var userRecommendations =
         document.getElementById("userRecommendations");
@@ -1202,6 +1213,182 @@
     }
 
 
+    function renderPreliminaryModelStatus(payload) {
+        if (!preliminaryModelStatus) {
+            return;
+        }
+        preliminaryModelStatus.classList.remove("is-error");
+        preliminaryModelStatus.textContent = payload.message ||
+            "Preliminary experiment status is unavailable.";
+        if (payload.preliminary_model_available) {
+            preliminaryModelStatus.textContent =
+                "A preliminary model is available for prototype evaluation only. " +
+                preliminaryModelStatus.textContent;
+        }
+    }
+
+
+    function loadPreliminaryModelStatus() {
+        if (!preliminaryModelStatus) {
+            return;
+        }
+        fetch(PRELIMINARY_STATUS_URL)
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    if (!response.ok) {
+                        throw new Error(
+                            data.message ||
+                                "Preliminary experiment status could not be loaded."
+                        );
+                    }
+                    return data;
+                });
+            })
+            .then(renderPreliminaryModelStatus)
+            .catch(function (error) {
+                preliminaryModelStatus.textContent =
+                    "Preliminary experiment status could not be loaded: " +
+                    error.message;
+                preliminaryModelStatus.classList.add("is-error");
+                console.error("Preliminary model status error:", error);
+            });
+    }
+
+
+    function renderPreliminaryPrediction(payload) {
+        if (preliminaryModelPrediction) {
+            preliminaryModelPrediction.replaceChildren();
+            appendText(
+                preliminaryModelPrediction,
+                "strong",
+                "",
+                "Preliminary research prediction"
+            );
+            appendText(
+                preliminaryModelPrediction,
+                "p",
+                "c3-student-prediction__value",
+                formatUserMetric(payload.prediction, "%")
+            );
+            appendText(
+                preliminaryModelPrediction,
+                "p",
+                "",
+                "Predicted next-week AI Study Share based on your latest check-in (Week " +
+                    payload.based_on_week +
+                    ")."
+            );
+            appendText(
+                preliminaryModelPrediction,
+                "p",
+                "",
+                payload.warning ||
+                    "This is a prototype estimate, not the final validated model."
+            );
+            appendText(
+                preliminaryModelPrediction,
+                "p",
+                "c3-data-note",
+                payload.explanation || ""
+            );
+        }
+        if (preliminaryModelFactors) {
+            preliminaryModelFactors.replaceChildren();
+            var factors = payload.important_features || [];
+            if (!factors.length) {
+                appendText(
+                    preliminaryModelFactors,
+                    "p",
+                    "",
+                    "Exploratory model feature importance is unavailable."
+                );
+                return;
+            }
+            appendText(
+                preliminaryModelFactors,
+                "h4",
+                "",
+                "Exploratory important model features"
+            );
+            var list = document.createElement("ul");
+            list.className = "c3-student-factor-list__items";
+            factors.forEach(function (factor) {
+                var item = document.createElement("li");
+                appendText(item, "strong", "", featureLabel(factor.feature));
+                appendText(
+                    item,
+                    "span",
+                    "",
+                    "Training-set permutation importance: " +
+                        formatUserMetric(
+                            factor.mean_mae_increase_when_permuted,
+                            " MAE points"
+                        ) +
+                        ". This is exploratory, not causal evidence."
+                );
+                list.appendChild(item);
+            });
+            preliminaryModelFactors.appendChild(list);
+        }
+    }
+
+
+    function requestPreliminaryPrediction(records) {
+        if (!preliminaryModelPrediction || !records.length) {
+            return;
+        }
+        fetch(PRELIMINARY_PREDICTION_URL, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({records: records})
+        })
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    if (!response.ok) {
+                        if (response.status === 503) {
+                            return {
+                                unavailable: true,
+                                message: data.message ||
+                                    "No preliminary model is currently available."
+                            };
+                        }
+                        throw new Error(
+                            data.message ||
+                                "Preliminary prediction could not be calculated."
+                        );
+                    }
+                    return data;
+                });
+            })
+            .then(function (payload) {
+                if (payload.unavailable) {
+                    preliminaryModelPrediction.replaceChildren();
+                    appendText(
+                        preliminaryModelPrediction,
+                        "strong",
+                        "",
+                        "Preliminary research prediction unavailable"
+                    );
+                    appendText(
+                        preliminaryModelPrediction,
+                        "p",
+                        "",
+                        payload.message
+                    );
+                    return;
+                }
+                renderPreliminaryPrediction(payload);
+            })
+            .catch(function (error) {
+                preliminaryModelPrediction.textContent =
+                    "Preliminary prediction could not be loaded: " +
+                    error.message;
+                preliminaryModelPrediction.classList.add("is-error");
+                console.error("Preliminary prediction error:", error);
+            });
+    }
+
+
     function requestUserAnalysis(participantCode, records) {
         if (!userCurrentPattern) {
             return;
@@ -1211,6 +1398,7 @@
                 return String(record.participant_reference) ===
                     String(participantCode);
             });
+        requestPreliminaryPrediction(participantRecords);
         userCurrentPattern.textContent =
             "Calculating your personal study pattern…";
 
@@ -5117,6 +5305,7 @@
 
             loadComponent3Summary();
             loadModelStatus();
+            loadPreliminaryModelStatus();
 
             loadStudyShareChart();
 

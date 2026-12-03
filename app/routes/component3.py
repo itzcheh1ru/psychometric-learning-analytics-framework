@@ -40,6 +40,13 @@ from app.services.longitudinal.ml.model_registry import (
     ModelNotAvailableError,
     get_model_status,
 )
+from app.services.longitudinal.ml.preliminary_experiment import (
+    get_preliminary_model_status,
+)
+from app.services.longitudinal.ml.preliminary_inference import (
+    PreliminaryPredictionUnavailableError,
+    predict_preliminary_for_user,
+)
 from app.services.longitudinal.recommendations import generate_recommendations
 from app.services.longitudinal.user import (
     UserRecordValidationError,
@@ -170,6 +177,46 @@ def data_coverage():
 def model_status():
     """Report data-analysis, model, and future-user readiness distinctly."""
     return jsonify(get_model_status()), 200
+
+
+@api_component3_bp.route("/preliminary/status", methods=["GET"])
+def preliminary_model_status():
+    """Report separate preliminary experiment availability and limitations."""
+    return jsonify(get_preliminary_model_status()), 200
+
+
+@api_component3_bp.route("/preliminary/predict", methods=["POST"])
+def predict_preliminary_student():
+    """Return a prototype-only prediction without changing final model status."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("records"), list):
+        return jsonify({
+            "status": "invalid",
+            "message": "Request body must contain a records array.",
+            "preliminary_model_available": False,
+            "final_model": False,
+        }), 400
+    try:
+        prediction = predict_preliminary_for_user(data["records"])
+    except PreliminaryPredictionUnavailableError as error:
+        return jsonify({
+            "status": "unavailable",
+            "message": str(error),
+            "preliminary_model_available": False,
+            "final_model": False,
+            "persistence": False,
+            "research_training_data": False,
+        }), 503
+    except ValueError as error:
+        return jsonify({
+            "status": "invalid",
+            "message": str(error),
+            "final_model": False,
+        }), 400
+    return jsonify({
+        **prediction,
+        "preliminary_model_available": True,
+    }), 200
 
 
 @api_component3_bp.route("/student/analyze", methods=["POST"])
