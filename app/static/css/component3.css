@@ -2437,10 +2437,6 @@
     order: 1;
 }
 
-#mainContent:has(.c3-page-nav) > .c3-research-progress {
-    order: 2;
-}
-
 #mainContent:has(.c3-page-nav) > #studentSnapshot {
     order: 3;
 }
@@ -2477,63 +2473,6 @@
 
 #mainContent:has(.c3-page-nav) > .page-heading .breadcrumb__sep {
     color: #7a8491;
-}
-
-.c3-research-progress {
-    margin: 0.35rem var(--gap);
-    padding: 0.75rem 0;
-    border-bottom: 1px solid #e3e6eb;
-}
-
-.c3-research-progress > p {
-    margin: 0 0 0.55rem;
-    color: #536174;
-    font-size: 0.84rem;
-}
-
-.c3-week-progress {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.c3-week-progress li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 0.1rem 0.4rem;
-    min-width: 0;
-    padding: 0.45rem 0.55rem;
-    color: #536174;
-    background: #f5f6f8;
-    border: 1px solid #e3e6eb;
-    border-radius: 4px;
-    font-size: 0.74rem;
-}
-
-.c3-week-progress__marker {
-    grid-row: span 2;
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-.c3-week-progress__state {
-    grid-column: 2;
-    color: #687588;
-    font-size: 0.68rem;
-}
-
-.c3-week-progress__complete {
-    color: #314a38 !important;
-    background: #f2f7f3 !important;
-    border-color: #c9d9cc !important;
-}
-
-.c3-week-progress__complete .c3-week-progress__state {
-    color: #46624c;
 }
 
 .c3-snapshot-metrics {
@@ -2675,10 +2614,6 @@
 }
 
 @media (max-width: 700px) {
-    .c3-week-progress {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
     .c3-snapshot-metrics {
         grid-template-columns: 1fr;
     }
@@ -2701,16 +2636,6 @@
 }
 
 @media (max-width: 375px) {
-    .c3-week-progress li {
-        grid-template-columns: auto 1fr;
-        padding-inline: 0.35rem;
-        font-size: 0.68rem;
-    }
-
-    .c3-week-progress__state {
-        font-size: 0.62rem;
-    }
-
     .c3-snapshot-support {
         grid-template-columns: 1fr;
     }

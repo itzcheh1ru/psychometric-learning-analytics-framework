@@ -37,10 +37,6 @@
     var activeUserParticipant = null;
     var userCharts = [];
     var instructorCharts = [];
-    var studentResearchProgress =
-        document.getElementById("studentResearchProgress");
-    var studentWeekProgress =
-        document.getElementById("studentWeekProgress");
 
 
     var REQUIRED_FIELDS = [
@@ -3055,52 +3051,6 @@
     }
 
 
-    function renderStudentResearchProgress(status) {
-        if (!studentResearchProgress || !studentWeekProgress) {
-            return;
-        }
-        if (!status || !Array.isArray(status.valid_observed_weeks)) {
-            studentResearchProgress.textContent =
-                "Research progress is currently unavailable.";
-            studentWeekProgress.querySelectorAll("li").forEach(function (item) {
-                item.classList.remove("c3-week-progress__complete");
-                item.classList.add("c3-week-progress__pending");
-                item.querySelector(".c3-week-progress__marker").textContent = "○";
-                item.querySelector(".c3-week-progress__state").textContent =
-                    "Status unavailable";
-            });
-            return;
-        }
-        var observedWeeks = new Set(
-            status.valid_observed_weeks
-                .map(Number)
-                .filter(function (week) {
-                    return Number.isInteger(week) && week >= 1 && week <= 6;
-                })
-        );
-        var availableCount = observedWeeks.size;
-        studentResearchProgress.textContent = availableCount +
-            (availableCount === 1 ? " week" : " weeks") +
-            " of research data available · longitudinal collection in progress";
-        studentWeekProgress.querySelectorAll("li").forEach(function (item) {
-            var week = Number(item.dataset.studyWeek);
-            var complete = observedWeeks.has(week);
-            item.classList.toggle(
-                "c3-week-progress__complete",
-                complete
-            );
-            item.classList.toggle(
-                "c3-week-progress__pending",
-                !complete
-            );
-            item.querySelector(".c3-week-progress__marker").textContent =
-                complete ? "✓" : "○";
-            item.querySelector(".c3-week-progress__state").textContent =
-                complete ? "Available" : "Not yet available";
-        });
-    }
-
-
     async function loadModelStatus() {
         var status = document.getElementById("c3-model-status");
         var dataAnalysisState = document.getElementById(
@@ -3120,7 +3070,6 @@
                 throw new Error("Model status API returned " + response.status);
             }
             var data = await response.json();
-            renderStudentResearchProgress(data);
             status.textContent =
                 data.readiness_message || data.message ||
                 "Research model readiness is not available.";
@@ -3150,7 +3099,6 @@
                         : "Descriptive check-ins only; predictions disabled";
             }
         } catch (error) {
-            renderStudentResearchProgress(null);
             status.textContent = "Research model readiness could not be loaded.";
             status.classList.add("is-error");
             if (dataAnalysisState) {

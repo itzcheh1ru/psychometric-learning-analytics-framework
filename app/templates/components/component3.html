@@ -29,21 +29,6 @@
     <a href="#researchPanel" data-open-research-panel>Research &amp; instructor</a>
 </nav>
 
-<div class="c3-research-progress" aria-label="Research data collection progress">
-    <p id="studentResearchProgress" role="status" aria-live="polite">
-        Checking available research weeks...
-    </p>
-    <ol id="studentWeekProgress" class="c3-week-progress" aria-label="Available research weeks">
-        {% for week in range(1, 7) %}
-        <li data-study-week="{{ week }}" class="c3-week-progress__pending">
-            <span class="c3-week-progress__marker" aria-hidden="true">○</span>
-            <span>Week {{ "%02d"|format(week) }}</span>
-            <span class="c3-week-progress__state">Checking</span>
-        </li>
-        {% endfor %}
-    </ol>
-</div>
-
 <section class="content-section c3-student-snapshot" id="studentSnapshot" aria-labelledby="currentPatternHeading">
     <div class="content-section__header c3-snapshot-heading">
         <div>
