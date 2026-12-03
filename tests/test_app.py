@@ -642,7 +642,7 @@ def test_component3_page_returns_200(client):
 def test_component3_page_contains_title(client):
     """Component 3 page uses a concise, student-facing title."""
     data = client.get("/component3/").data
-    assert b"Your study, week by week" in data
+    assert b'<h1 class="page-heading__title">Study Patterns</h1>' in data
 
 
 def test_component3_page_contains_separate_user_charts_and_save_form(client):
@@ -652,7 +652,7 @@ def test_component3_page_contains_separate_user_charts_and_save_form(client):
     assert b"Weekly check-in" in data
     assert b"Clear my check-ins" in data
     assert b"Saved in this browser only" in data
-    assert b"Save Check-in" in data
+    assert b"Save weekly check-in" in data
     assert b"Research &amp; instructor information" in data
     assert b">Dashboard<" not in data
 
