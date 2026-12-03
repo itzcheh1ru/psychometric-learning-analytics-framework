@@ -1357,21 +1357,21 @@ fieldset.c1-fieldset {
 }
 
 .c1-scale-seg--low {
-    width: 41.7%;
+    width: var(--c1-risk-cut-low);
     background-color: var(--c1-low-bg);
     color: var(--c1-low-ink);
     border-inline-end: 1px solid var(--c1-low-border);
 }
 
 .c1-scale-seg--med {
-    width: 20.8%;
+    width: calc(var(--c1-risk-cut-high) - var(--c1-risk-cut-low));
     background-color: var(--c1-med-bg);
     color: var(--c1-med-ink);
     border-inline-end: 1px solid var(--c1-med-border);
 }
 
 .c1-scale-seg--high {
-    width: 37.5%;
+    width: calc(100% - var(--c1-risk-cut-high));
     background-color: var(--c1-high-bg);
     color: var(--c1-high-ink);
 }
@@ -1397,11 +1397,11 @@ fieldset.c1-fieldset {
 }
 
 .c1-tick--cut1 {
-    left: 41.7%;
+    left: var(--c1-risk-cut-low);
 }
 
 .c1-tick--cut2 {
-    left: 62.5%;
+    left: var(--c1-risk-cut-high);
 }
 
 .c1-tick--end {

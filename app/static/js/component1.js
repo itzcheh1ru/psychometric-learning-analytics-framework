@@ -994,8 +994,12 @@
             if (scoreMarkerLabel) scoreMarkerLabel.textContent = sc.toFixed(2);
 
             if (scoreSpectrumMarker) {
-                var spectrumPct = Math.max(2, Math.min(98, ((sc - 1.0) / 4.0) * 100));
-                scoreSpectrumMarker.style.left = spectrumPct.toFixed(1) + "%";
+                var scaleMin = Number(scoreSpectrumMarker.dataset.scoreMin);
+                var scaleMax = Number(scoreSpectrumMarker.dataset.scoreMax);
+                if (Number.isFinite(scaleMin) && Number.isFinite(scaleMax) && scaleMax > scaleMin) {
+                    var spectrumPct = Math.max(0, Math.min(100, (sc - scaleMin) / (scaleMax - scaleMin) * 100));
+                    scoreSpectrumMarker.style.left = spectrumPct.toFixed(3) + "%";
+                }
             }
 
             if (scaleAriaSummary) {

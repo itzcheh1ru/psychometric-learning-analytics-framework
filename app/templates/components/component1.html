@@ -7,6 +7,20 @@
 {% endblock %}
 
 {% block content %}
+{% macro integration_status() -%}
+    {%- if model_display -%}
+        Calibrated Model Integrated{% if model_display.version_label %} ({{ model_display.version_label }} Active){% endif %}
+    {%- else -%}
+        Currently unavailable
+    {%- endif -%}
+{%- endmacro %}
+{% macro medium_interval() -%}
+    {%- if model_display.medium_v4_lower -%}
+        {{ model_display.medium_v4_lower }}&ndash;{{ model_display.cut2_label }}
+    {%- else -%}
+        {{ model_display.cut1_label }} &lt; score &le; {{ model_display.cut2_label }}
+    {%- endif -%}
+{%- endmacro %}
 <div class="c1-workspace">
 
     <!-- Shared Accessible Live Region for Dynamic Announcements -->
@@ -58,11 +72,15 @@
                         <dl class="c1-spec-list">
                             <div>
                                 <dt>Model Status</dt>
-                                <dd>Calibrated Model Integrated (Version 4 Active)</dd>
+                                <dd>{{ integration_status() }}</dd>
                             </div>
                             <div>
                                 <dt>Risk Scale</dt>
-                                <dd>1.000 &ndash; 5.000 (Low &le; 2.667 &middot; Medium 2.668&ndash;3.500 &middot; High &gt; 3.500)</dd>
+                                {% if model_display %}
+                                <dd>{{ '%.3f'|format(model_display.score_min) }} &ndash; {{ '%.3f'|format(model_display.score_max) }} (Low &le; {{ model_display.cut1_label }} &middot; Medium {{ medium_interval() }} &middot; High &gt; {{ model_display.cut2_label }})</dd>
+                                {% else %}
+                                <dd>Available when the prediction model is loaded.</dd>
+                                {% endif %}
                             </div>
                             <div>
                                 <dt>Target Leakage Prevention</dt>
@@ -655,14 +673,15 @@
                 </div>
             </header>
 
+            {% if model_display %}
             <!-- B. Meaningful Risk Scale Visualization -->
             <section class="c1-res-section c1-scale-section" aria-labelledby="scaleHeading">
                 <h2 id="scaleHeading" class="c1-res-heading">Where Your Score Falls</h2>
                 <p id="c1ScaleAriaSummary" class="c1-res-sub"></p>
 
                 <figure class="c1-scale-figure">
-                    <div class="c1-scale-track-wrap">
-                        <div class="c1-scale-marker" id="scoreSpectrumMarker">
+                    <div class="c1-scale-track-wrap" style="--c1-risk-cut-low: {{ model_display.cut1_pct }}%; --c1-risk-cut-high: {{ model_display.cut2_pct }}%">
+                        <div class="c1-scale-marker" id="scoreSpectrumMarker" data-score-min="{{ model_display.score_min }}" data-score-max="{{ model_display.score_max }}">
                             <span class="c1-scale-marker__tag" id="scoreMarkerLabel">&mdash;</span>
                             <span class="c1-scale-marker__stem" aria-hidden="true"></span>
                         </div>
@@ -672,17 +691,18 @@
                             <div class="c1-scale-seg c1-scale-seg--high"><span>High</span></div>
                         </div>
                         <div class="c1-scale-ticks" aria-hidden="true">
-                            <span class="c1-tick c1-tick--start">1.00</span>
-                            <span class="c1-tick c1-tick--cut1">2.67</span>
-                            <span class="c1-tick c1-tick--cut2">3.50</span>
-                            <span class="c1-tick c1-tick--end">5.00</span>
+                            <span class="c1-tick c1-tick--start">{{ '%.2f'|format(model_display.score_min) }}</span>
+                            <span class="c1-tick c1-tick--cut1">{{ model_display.cut1_tick }}</span>
+                            <span class="c1-tick c1-tick--cut2">{{ model_display.cut2_tick }}</span>
+                            <span class="c1-tick c1-tick--end">{{ '%.2f'|format(model_display.score_max) }}</span>
                         </div>
                     </div>
                     <figcaption class="c1-scale-caption">
-                        Calibrated model scale from 1.000 (lowest reliance) to 5.000 (highest reliance) with boundaries at 2.667 and 3.500.
+                        Calibrated model scale from {{ '%.3f'|format(model_display.score_min) }} (lowest reliance) to {{ '%.3f'|format(model_display.score_max) }} (highest reliance) with boundaries at {{ model_display.cut1_label }} and {{ model_display.cut2_label }}.
                     </figcaption>
                 </figure>
             </section>
+            {% endif %}
 
             <!-- C. Main Influencing Factors -->
             <section class="c1-res-section" aria-labelledby="factorsHeading">
@@ -739,15 +759,15 @@
                             <p class="c1-tech-desc">Calibrated likelihoods derived via predictive density integration around the continuous estimate.</p>
                             <div class="c1-prob-rows">
                                 <div class="c1-prob-row">
-                                    <div class="c1-prob-meta"><span>Low Risk (&le; 2.667)</span><strong id="probValLow">0.0%</strong></div>
+                                    <div class="c1-prob-meta"><span>Low Risk{% if model_display %} (&le; {{ model_display.cut1_label }}){% endif %}</span><strong id="probValLow">0.0%</strong></div>
                                     <div class="c1-prob-track"><div id="probBarLow" class="c1-prob-fill c1-prob-fill--low"></div></div>
                                 </div>
                                 <div class="c1-prob-row">
-                                    <div class="c1-prob-meta"><span>Medium Risk (2.668&ndash;3.500)</span><strong id="probValMed">0.0%</strong></div>
+                                    <div class="c1-prob-meta"><span>Medium Risk{% if model_display %} ({{ medium_interval() }}){% endif %}</span><strong id="probValMed">0.0%</strong></div>
                                     <div class="c1-prob-track"><div id="probBarMed" class="c1-prob-fill c1-prob-fill--med"></div></div>
                                 </div>
                                 <div class="c1-prob-row">
-                                    <div class="c1-prob-meta"><span>High Risk (&gt; 3.500)</span><strong id="probValHigh">0.0%</strong></div>
+                                    <div class="c1-prob-meta"><span>High Risk{% if model_display %} (&gt; {{ model_display.cut2_label }}){% endif %}</span><strong id="probValHigh">0.0%</strong></div>
                                     <div class="c1-prob-track"><div id="probBarHigh" class="c1-prob-fill c1-prob-fill--high"></div></div>
                                 </div>
                             </div>
@@ -758,7 +778,7 @@
                             <dl class="c1-spec-list">
                                 <div>
                                     <dt>Integration Status</dt>
-                                    <dd>Calibrated Model Integrated (Version 4 Active)</dd>
+                                    <dd>{{ integration_status() }}</dd>
                                 </div>
                                 <div>
                                     <dt>Estimator</dt>
