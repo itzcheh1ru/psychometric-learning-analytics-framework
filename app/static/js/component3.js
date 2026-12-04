@@ -1082,61 +1082,96 @@
                     var card = document.createElement("article");
                     card.className = "c3-student-recommendation";
                     card.dataset.category = recommendation.category || "";
-                    appendText(card, "h4", "", recommendation.title);
                     appendText(
                         card,
+                        "span",
+                        "c3-student-recommendation__eyebrow",
+                        "SUGGESTED NEXT STEP"
+                    );
+                    appendText(card, "h4", "", recommendation.title);
+                    var guidance = document.createElement("div");
+                    guidance.className =
+                        "c3-student-recommendation__guidance";
+                    appendText(
+                        guidance,
                         "p",
                         "",
                         recommendation.recommendation_text ||
                             recommendation.guidance
                     );
+                    card.appendChild(guidance);
+
+                    var why = document.createElement("section");
+                    why.className = "c3-student-recommendation__why";
+                    appendText(why, "h5", "", "Why this suggestion?");
                     appendText(
-                        card,
+                        why,
                         "p",
                         "c3-student-recommendation__reason",
-                        "Why this is suggested: " +
-                            (
-                                recommendation.reason ||
-                                recommendation.evidence ||
-                                recommendation.guidance
-                            )
+                        recommendation.reason ||
+                            recommendation.evidence ||
+                            recommendation.guidance
+                    );
+                    card.appendChild(why);
+
+                    var context = document.createElement("div");
+                    context.className =
+                        "c3-student-recommendation__context";
+                    appendText(
+                        context,
+                        "h5",
+                        "",
+                        "Based on your check-ins"
                     );
                     appendText(
-                        card,
+                        context,
                         "small",
                         "c3-student-recommendation__pattern",
-                        "From your check-ins: " +
-                            (
-                                recommendation.applicable_user_pattern ||
-                                "your reported study pattern"
-                            )
+                        recommendation.applicable_user_pattern ||
+                            "Your reported study pattern"
                     );
                     appendText(
-                        card,
+                        context,
                         "small",
-                        "c3-student-recommendation__pattern",
-                        "Suggested from your " + latest.study_week + " check-in"
+                        "c3-student-recommendation__week",
+                        "Based on your " + latest.study_week + " check-in"
                     );
+                    card.appendChild(context);
+
                     var source = recommendation.source;
                     if (source && source.url && source.citation) {
+                        var research =
+                            document.createElement("details");
+                        research.className =
+                            "c3-student-recommendation__research";
+                        appendText(
+                            research,
+                            "summary",
+                            "",
+                            "Research behind this suggestion"
+                        );
+                        var researchContent =
+                            document.createElement("div");
+                        researchContent.className =
+                            "c3-student-recommendation__research-content";
                         var citation = document.createElement("a");
                         citation.className =
                             "c3-student-recommendation__source";
                         citation.href = source.url;
                         citation.target = "_blank";
                         citation.rel = "noopener noreferrer";
-                        citation.textContent =
-                            "Learn more: " + source.citation;
-                        card.appendChild(citation);
+                        citation.textContent = source.citation;
+                        researchContent.appendChild(citation);
                         if (source.evidence_summary) {
                             appendText(
-                                card,
-                                "small",
+                                researchContent,
+                                "p",
                                 "c3-student-recommendation__evidence",
-                                "Evidence behind the suggestion: " +
-                                    source.evidence_summary
+                                source.evidence_summary
                             );
                         }
+                        research.appendChild(researchContent);
+                        card.appendChild(research);
                     }
                     var trackingEvent = tracking.find(function (event) {
                         return event.user_code === userCode &&
@@ -1148,8 +1183,13 @@
                         var feedbackForm = document.createElement("form");
                         feedbackForm.className =
                             "c3-recommendation-feedback";
+                        appendText(
+                            feedbackForm,
+                            "h5",
+                            "",
+                            "Was this helpful?"
+                        );
                         var feedbackLabel = document.createElement("label");
-                        feedbackLabel.textContent = "Was this helpful?";
                         var ratingSelect = document.createElement("select");
                         ratingSelect.className = "form-select";
                         ratingSelect.setAttribute(

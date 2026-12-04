@@ -2200,7 +2200,7 @@
 .c3-student-section__title {
     margin-bottom: 0.65rem;
     color: #27374d;
-    font-size: 1.02rem;
+    font-size: 1.2rem;
     font-weight: 700;
 }
 
@@ -2225,10 +2225,11 @@
 }
 
 .c3-student-insight {
-    padding: 0.85rem 1rem;
-    background: #f5f7fa;
-    border-left: 3px solid #6a3fa3;
-    border-radius: 3px;
+    padding: 1rem 1.1rem;
+    background: #f5f3fa;
+    border: 1px solid #e3dced;
+    border-left: 5px solid #6a3fa3;
+    border-radius: 8px;
 }
 
 .c3-key-insight,
@@ -2243,7 +2244,75 @@
 }
 
 .c3-key-insight {
-    border-left: 3px solid #6a3fa3;
+    padding: 1.15rem 1.25rem;
+    border-left: 4px solid #6a3fa3;
+}
+
+.c3-key-insight__text {
+    margin: 0;
+    color: #26364b;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.65;
+}
+
+.c3-key-insight__values {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.6rem;
+    margin: 1rem 0 0.8rem;
+    padding: 0;
+    list-style: none;
+}
+
+.c3-key-insight__values li {
+    padding: 0.7rem 0.85rem;
+    color: #34445a;
+    background: #f7f8fb;
+    border: 1px solid #e3e7ed;
+    border-radius: 7px;
+    font-size: 0.98rem;
+    line-height: 1.5;
+}
+
+.c3-key-insight__meta {
+    display: block;
+    margin-top: 0.35rem;
+    padding-top: 0.75rem;
+    color: #526176;
+    border-top: 1px solid #e8eaf0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+.c3-student-section[aria-labelledby="keyInsightHeading"],
+.c3-student-section[aria-labelledby="recommendationsHeading"] {
+    margin: 1.1rem 0;
+    padding: 1.15rem 1.25rem;
+    background: #fff;
+    border: 1px solid #e0e5ec;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(31, 45, 61, 0.045);
+}
+
+.c3-student-section[aria-labelledby="keyInsightHeading"] .c3-student-section__title,
+.c3-student-section[aria-labelledby="recommendationsHeading"] .c3-student-section__title {
+    margin-bottom: 0.75rem;
+    color: #24364d;
+    font-size: 1.25rem;
+    line-height: 1.35;
+}
+
+.c3-student-section__intro {
+    margin: 0 0 1rem;
+    color: #4a5a70;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.c3-student-section[aria-labelledby="recommendationsHeading"] .c3-student-recommendations {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
 }
 
 .c3-user-analysis__prediction {
@@ -2494,6 +2563,81 @@
     border-left: 3px solid #6a3fa3;
 }
 
+.c3-student-recommendation {
+    padding: 1.2rem;
+    border-color: #dce2eb;
+    border-radius: 9px;
+    box-shadow: 0 2px 8px rgba(31, 45, 61, 0.045);
+}
+
+.c3-student-recommendation h4 {
+    margin-bottom: 0.7rem;
+    color: #432776;
+    font-size: 1.12rem;
+    line-height: 1.4;
+}
+
+.c3-student-recommendation p {
+    margin-bottom: 0.9rem;
+    color: #34445a;
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+.c3-student-recommendation .c3-student-recommendation__reason {
+    margin: 1rem 0 0.75rem;
+    padding: 0.8rem 0.9rem;
+    color: #405168;
+    background: #f6f7fa;
+    border-left: 3px solid #aeb8c7;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.94rem;
+    line-height: 1.6;
+}
+
+.c3-student-recommendation__pattern,
+.c3-student-recommendation__evidence {
+    margin-top: 0.35rem;
+    color: #4e5e73;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.c3-student-recommendation__source {
+    margin-top: 0.75rem;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.c3-recommendation-feedback {
+    gap: 0.7rem;
+    margin-top: 1rem;
+    padding: 1rem 0 0;
+}
+
+.c3-recommendation-feedback label {
+    gap: 0.45rem;
+    color: #34445a;
+    font-size: 0.95rem;
+}
+
+.c3-recommendation-feedback select {
+    max-width: 16rem;
+    min-height: 2.75rem;
+    font-size: 0.95rem;
+}
+
+.c3-recommendation-feedback textarea {
+    min-height: 5rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.c3-recommendation-feedback .btn {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+}
+
 .c3-snapshot-primary > span:first-child {
     color: #536174;
     font-size: 0.82rem;
@@ -2661,5 +2805,374 @@
 
     .c3-page-nav a:last-child {
         max-width: none;
+    }
+}
+
+.c3-student-checkin {
+    padding: clamp(1.1rem, 2.5vw, 2rem);
+    background: linear-gradient(145deg, #fff 0%, #fbf9ff 100%);
+    border: 1px solid #e4deef;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(49, 38, 75, 0.06);
+}
+
+.c3-student-checkin .content-section__header {
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e8e4ef;
+}
+
+.c3-student-checkin .c3-data-scope--user {
+    margin-bottom: 0.5rem;
+    padding: 0.3rem 0.65rem;
+    color: #58338a;
+    background: #f0eafa;
+    border-radius: 999px;
+    font-size: 0.75rem;
+}
+
+.c3-student-checkin .section-heading {
+    color: #29364a;
+    font-size: clamp(1.4rem, 2.4vw, 1.75rem) !important;
+}
+
+.c3-student-checkin .section-subheading {
+    max-width: 70ch;
+    color: #526176;
+    font-size: 1rem !important;
+    line-height: 1.65;
+}
+
+.c3-student-checkin .proto-notice {
+    margin-bottom: 1.25rem;
+    padding: 0.9rem 1rem;
+    color: #3e3154;
+    background: #f4effa;
+    border: 1px solid #e5dced;
+    border-left: 4px solid #7040aa;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+#weeklyRecordForm {
+    max-width: 1080px;
+    gap: 1rem;
+}
+
+#weeklyRecordForm > .c3-form-step {
+    padding: 1.2rem 1.35rem 1.35rem;
+    background: #fff;
+    border: 1px solid #e0e4eb;
+    border-left: 4px solid #d5c8e8;
+    border-radius: 11px;
+    box-shadow: 0 2px 8px rgba(31, 45, 61, 0.035);
+}
+
+#weeklyRecordForm > .c3-form-step:first-of-type {
+    background: #fcfaff;
+    border-left-color: #7040aa;
+}
+
+#weeklyRecordForm .form-fieldset__legend {
+    padding: 0 0.55rem;
+    color: #29364a;
+    font-size: 1.05rem;
+    font-weight: 750;
+    letter-spacing: 0;
+}
+
+#weeklyRecordForm > .c3-form-step:not(:first-of-type) .form-fieldset__legend > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.65rem;
+    margin-right: 0.55rem;
+    padding: 0.15rem 0.6rem;
+    color: #fff;
+    background: #654097;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 750;
+    letter-spacing: 0.035em;
+    vertical-align: middle;
+}
+
+#weeklyRecordForm .form-row-2 {
+    gap: 1rem 1.25rem;
+    margin-top: 0.5rem;
+}
+
+#weeklyRecordForm .form-group {
+    gap: 0.45rem;
+}
+
+#weeklyRecordForm .form-label {
+    color: #29364a;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+#weeklyRecordForm .form-help {
+    max-width: 65ch;
+    color: #58677c;
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+
+#weeklyRecordForm .form-input,
+#weeklyRecordForm .form-select {
+    min-height: 3rem;
+    padding: 0.7rem 0.8rem;
+    color: #26364b;
+    background-color: #fff;
+    border-color: #cbd3df;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+#weeklyRecordForm .form-input::placeholder {
+    color: #728096;
+}
+
+#weeklyRecordForm .form-input:focus,
+#weeklyRecordForm .form-select:focus {
+    border-color: #7040aa;
+    outline: 3px solid rgba(112, 64, 170, 0.18);
+    outline-offset: 1px;
+}
+
+#weeklyRecordForm .form-select[multiple] {
+    min-height: 8rem;
+    padding: 0.45rem 0.65rem;
+    background: #fbfcfe;
+    line-height: 1.6;
+}
+
+#weeklyRecordForm > .c3-form-step:nth-of-type(3) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+}
+
+#weeklyRecordForm > .c3-form-step:nth-of-type(3) > .form-fieldset__legend,
+#weeklyRecordForm > .c3-form-step:nth-of-type(3) > .form-group:first-of-type {
+    grid-column: 1 / -1;
+}
+
+#weeklyRecordForm .form-error {
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+#weeklyRecordForm .form-actions {
+    gap: 0.75rem;
+    margin-top: 0.15rem;
+    padding: 1rem 0 0;
+    border-top: 1px solid #e4deef;
+}
+
+#weeklyRecordForm .form-actions .btn {
+    min-height: 3rem;
+    padding-inline: 1.25rem;
+    border-radius: 8px;
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+#weeklyRecordForm .form-actions .btn--primary {
+    background: linear-gradient(120deg, #7040aa, #52318a);
+    border-color: #603895;
+    box-shadow: 0 4px 10px rgba(82, 49, 138, 0.16);
+}
+
+@media (max-width: 640px) {
+    .c3-student-checkin {
+        padding: 1rem;
+    }
+
+    #weeklyRecordForm > .c3-form-step {
+        padding: 1rem;
+    }
+
+    #weeklyRecordForm > .c3-form-step:nth-of-type(3) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #weeklyRecordForm > .c3-form-step:nth-of-type(3) > .form-fieldset__legend,
+    #weeklyRecordForm > .c3-form-step:nth-of-type(3) > .form-group:first-of-type {
+        grid-column: auto;
+    }
+}
+
+.c3-student-recommendation__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-bottom: 0.55rem;
+    padding: 0.3rem 0.65rem;
+    color: #58338a;
+    background: #f0eafa;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.055em;
+}
+
+.c3-student-recommendation h4 {
+    margin-bottom: 0.65rem;
+    color: #35205f;
+    font-size: 1.2rem;
+    line-height: 1.4;
+}
+
+.c3-student-recommendation__guidance {
+    margin-bottom: 1rem;
+    padding: 0.9rem 1rem;
+    background: #f6f2fb;
+    border-radius: 8px;
+}
+
+.c3-student-recommendation__guidance p {
+    margin: 0;
+    color: #29364a;
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+.c3-student-recommendation__why {
+    margin: 0.9rem 0;
+    padding: 0.9rem 1rem;
+    background: #f7f8fa;
+    border: 1px solid #e4e8ee;
+    border-radius: 8px;
+}
+
+.c3-student-recommendation__why h5,
+.c3-student-recommendation__context h5,
+.c3-recommendation-feedback h5 {
+    margin: 0 0 0.55rem;
+    color: #33445b;
+    font-size: 0.95rem;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+.c3-student-recommendation .c3-student-recommendation__reason {
+    margin: 0;
+    padding: 0;
+    color: #43536a;
+    background: transparent;
+    border: 0;
+    font-size: 0.95rem;
+    line-height: 1.65;
+}
+
+.c3-student-recommendation__context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.c3-student-recommendation__context h5 {
+    flex-basis: 100%;
+}
+
+.c3-student-recommendation__context .c3-student-recommendation__pattern,
+.c3-student-recommendation__context .c3-student-recommendation__week {
+    display: inline-flex;
+    max-width: 100%;
+    margin: 0;
+    padding: 0.4rem 0.7rem;
+    color: #3e4d63;
+    background: #f2f4f7;
+    border: 1px solid #e1e5eb;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.c3-student-recommendation__research {
+    margin-top: 0.85rem;
+    border: 1px solid #e2e6ed;
+    border-radius: 8px;
+}
+
+.c3-student-recommendation__research summary {
+    padding: 0.75rem 0.9rem;
+    color: #3b2b58;
+    background: #faf9fc;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.c3-student-recommendation__research summary:focus-visible {
+    outline: 3px solid #6a3fa3;
+    outline-offset: 2px;
+}
+
+.c3-student-recommendation__research[open] summary {
+    border-bottom: 1px solid #e2e6ed;
+    border-radius: 8px 8px 0 0;
+}
+
+.c3-student-recommendation__research-content {
+    padding: 0.85rem 0.9rem;
+}
+
+.c3-student-recommendation__source {
+    display: block;
+    margin: 0;
+    color: #4c2b82;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.c3-student-recommendation .c3-student-recommendation__evidence {
+    display: block;
+    margin: 0.6rem 0 0;
+    color: #4e5e73;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.c3-recommendation-feedback {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #fbfaff;
+    border: 1px solid #e6e1ef;
+    border-radius: 8px;
+}
+
+.c3-recommendation-feedback h5 {
+    margin-bottom: 0.1rem;
+    color: #29364a;
+    font-size: 1rem;
+}
+
+.c3-recommendation-feedback label {
+    gap: 0;
+}
+
+@media (max-width: 480px) {
+    .c3-student-recommendation {
+        padding: 1rem;
+    }
+
+    .c3-student-recommendation__why,
+    .c3-student-recommendation__guidance,
+    .c3-recommendation-feedback {
+        padding: 0.8rem;
+    }
+
+    .c3-student-recommendation__context .c3-student-recommendation__pattern,
+    .c3-student-recommendation__context .c3-student-recommendation__week {
+        border-radius: 7px;
     }
 }
