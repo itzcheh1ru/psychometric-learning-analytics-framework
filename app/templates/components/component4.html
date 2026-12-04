@@ -474,13 +474,6 @@
 <section class="content-section" aria-labelledby="researchDashboardHeading4">
     <div class="content-section__header">
         <h2 class="section-heading" id="researchDashboardHeading4">Research Dashboard Prototype</h2>
-        <p class="section-subheading">
-            Snapshot of available demonstration summaries and model test metrics. Participant-level preview inputs are not saved or included here.
-        </p>
-    </div>
-
-    <div class="prototype-note-banner" role="note">
-        <strong>Demo data only:</strong> Recall averages come from the processed prototype dataset; model metrics come from synthetic training data. Empirical dataset readiness is {{ research_status.dataset_ready }} and final research results are {{ research_status.final_results_available }}.
     </div>
 
     <div class="recall-summary-grid">
@@ -526,7 +519,6 @@
             </tbody>
         </table>
     </div>
-    <p class="preview-disclaimer">MAE and RMSE are errors in item-count units. R² is a regression metric, not classification accuracy. No significance test or overall condition score is calculated.</p>
 </section>
 
 <!-- ================================================================
@@ -591,9 +583,6 @@
 <section class="content-section nlp-section" aria-labelledby="nlpHeading4">
     <div class="content-section__header">
         <h2 class="section-heading" id="nlpHeading4">NLP Linguistic Evaluation &amp; Text Studio</h2>
-        <p class="section-subheading">
-            Automated lexical diversity (TTR), syntactic complexity, and readability metrics contrasting human-only writing against GenAI assistance.
-        </p>
     </div>
 
     <!-- 1. Corpus-Level Findings (N = 300) -->
@@ -601,7 +590,6 @@
         <div class="nlp-corpus-card nlp-corpus-card--brain">
             <span class="comp-label comp-label--c4" style="background: #dbeafe; color: #1e40af;">CONDITION A &bull; BRAIN-ONLY WRITING</span>
             <h3 style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 0;">Human Text Corpus Metrics</h3>
-            <p style="font-size: 0.85rem; color: #64748b; margin: 0;">Unassisted conceptual writing reflecting genuine human cognitive retrieval.</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.5rem;">
                 <div class="pred-metric-box">
                     <div class="metric-val" style="color: #2563eb;">0.939</div>
@@ -620,15 +608,11 @@
                     <div class="metric-lbl">Content Lexical Density</div>
                 </div>
             </div>
-            <div style="font-size: 0.8rem; color: #475569; background: #f8fafc; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.5rem;">
-                <strong>Finding:</strong> Distinct personal phrasing, idiosyncratic vocabulary choices, and higher length-normalized root diversity.
-            </div>
         </div>
 
         <div class="nlp-corpus-card nlp-corpus-card--ai">
             <span class="comp-label" style="background: #fef3c7; color: #92400e;">CONDITION B &bull; GENAI-ASSISTED WRITING</span>
             <h3 style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 0;">GenAI Text Corpus Metrics</h3>
-            <p style="font-size: 0.85rem; color: #64748b; margin: 0;">AI-augmented writing displaying structural fluency and standardized syntax.</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.5rem;">
                 <div class="pred-metric-box">
                     <div class="metric-val" style="color: #d97706;">0.965</div>
@@ -647,9 +631,6 @@
                     <div class="metric-lbl">Content Lexical Density</div>
                 </div>
             </div>
-            <div style="font-size: 0.8rem; color: #475569; background: #fffbeb; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.5rem;">
-                <strong>Finding:</strong> Smooth syntactic transitions, higher conversational polish, but templated sentence scaffolding.
-            </div>
         </div>
     </div>
 
@@ -658,10 +639,6 @@
         <h3 style="font-size: 1.2rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.35rem;">
             Interactive NLP Writing Comparison Studio
         </h3>
-        <p style="font-size: 0.85rem; color: #64748b; margin-top: 0; margin-bottom: 1.5rem;">
-            Paste student responses below to calculate lexical diversity, sentence complexity, and readability metrics in real time.
-        </p>
-
         <div class="nlp-input-grid">
             <div>
                 <label for="txtHumanSample" style="font-size: 0.85rem; font-weight: 600; color: #1e40af; display: block; margin-bottom: 0.35rem;">
@@ -728,9 +705,6 @@
             </div>
         </div>
 
-        <div id="nlpVerdictBanner" class="verdict-banner">
-            <strong>Comparative NLP Verdict:</strong> Condition A exhibits independent conceptual retrieval with rich analytical vocabulary, whereas Condition B exhibits high automated fluency.
-        </div>
     </div>
 </section>
 

@@ -928,11 +928,6 @@
                     }).join("");
                 }
 
-                // Update Verdict
-                var verdict = document.getElementById("nlpVerdictBanner");
-                if (verdict && comp.verdict) {
-                    verdict.innerHTML = "<strong>Comparative NLP Verdict:</strong> " + comp.verdict;
-                }
             })
             .catch(function () {
                 btnNlpCompare.disabled = false;
