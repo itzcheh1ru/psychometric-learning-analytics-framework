@@ -1,18 +1,18 @@
 {
   "genai": {
-    "model": "genai_delayed_recall_regressor",
     "sample_size": 300,
     "test_sample_size": 60,
-    "mae": 0.705,
-    "rmse": 0.8858,
-    "r2": 0.141
+    "mae": 0.7069,
+    "rmse": 0.8973,
+    "r2": 0.1982,
+    "model": "genai_delayed_recall_regressor"
   },
   "brain": {
-    "model": "brain_delayed_recall_regressor",
     "sample_size": 300,
     "test_sample_size": 60,
-    "mae": 0.5735,
-    "rmse": 0.717,
-    "r2": 0.6976
+    "mae": 0.4906,
+    "rmse": 0.6583,
+    "r2": 0.6338,
+    "model": "brain_delayed_recall_regressor"
   }
 }

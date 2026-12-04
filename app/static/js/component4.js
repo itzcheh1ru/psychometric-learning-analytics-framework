@@ -20,6 +20,145 @@
 (function () {
     var VALIDATE_URL = "/api/component4/validate-session";
 
+    var iqPracticeForm = document.getElementById("iqPracticeForm");
+    if (iqPracticeForm) {
+        var iqPracticeQuestions = [
+            {
+                name: "iq-q1",
+                answer: "c",
+                correct: "C) 92",
+                explanation: "The differences are 1, 4, 9, 16, and 25. The next difference is 36, so 56 + 36 = 92.",
+            },
+            {
+                name: "iq-q2",
+                answer: "b",
+                correct: "B) B",
+                explanation: "The letter jumps increase by 1 each time: +3, +4, +5, +6, then +7. Counting forward from U wraps around to B.",
+            },
+            {
+                name: "iq-q3",
+                answer: "b",
+                correct: "B) Some artists are not careless",
+                explanation: "Some artists are architects, all architects are designers, and no designers are careless.",
+            },
+            {
+                name: "iq-q4",
+                answer: "b",
+                correct: "B) 643",
+                explanation: "The digits 6, 4, and 3 sum to 13; 6 is twice 3, and 4 is 2 less than 6.",
+            },
+            {
+                name: "iq-q5",
+                answer: "c",
+                correct: "C) 50",
+                explanation: "There are 56 groups of 3 in total. Six groups contain both specific people, leaving 56 - 6 = 50.",
+            },
+        ];
+        var iqPracticeResult = document.getElementById("iqPracticeResult");
+        var iqPracticeTimer = document.getElementById("iqPracticeTimer");
+        var iqStartTestButton = document.getElementById("iqStartTestBtn");
+        var iqSubmitAnswersButton = document.getElementById("iqSubmitAnswersBtn");
+        var iqQuestionGroups = iqPracticeForm.querySelectorAll(".iq-practice-question");
+        var iqTimerStartedAt = null;
+        var iqTimerInterval = null;
+
+        function formatIqTime(totalSeconds) {
+            var minutes = Math.floor(totalSeconds / 60);
+            var seconds = totalSeconds % 60;
+            return (minutes < 10 ? "0" : "") + minutes + ":" +
+                (seconds < 10 ? "0" : "") + seconds;
+        }
+
+        function updateIqTimer() {
+            if (iqPracticeTimer && iqTimerStartedAt !== null) {
+                var elapsedSeconds = Math.floor((Date.now() - iqTimerStartedAt) / 1000);
+                iqPracticeTimer.textContent = "Time elapsed: " + formatIqTime(elapsedSeconds);
+            }
+        }
+
+        if (iqStartTestButton) {
+            iqStartTestButton.addEventListener("click", function () {
+                if (iqTimerStartedAt !== null) return;
+                iqTimerStartedAt = Date.now();
+                iqQuestionGroups.forEach(function (group) {
+                    group.disabled = false;
+                });
+                iqStartTestButton.disabled = true;
+                if (iqSubmitAnswersButton) iqSubmitAnswersButton.disabled = false;
+                updateIqTimer();
+                iqTimerInterval = window.setInterval(updateIqTimer, 1000);
+            });
+        }
+
+        iqPracticeForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (iqTimerStartedAt === null) return;
+
+            var elapsedSeconds = Math.floor((Date.now() - iqTimerStartedAt) / 1000);
+            if (iqTimerInterval !== null) {
+                window.clearInterval(iqTimerInterval);
+                iqTimerInterval = null;
+            }
+            updateIqTimer();
+            iqTimerStartedAt = null;
+            iqQuestionGroups.forEach(function (group) {
+                group.disabled = true;
+            });
+            if (iqSubmitAnswersButton) iqSubmitAnswersButton.disabled = true;
+
+            var score = 0;
+
+            iqPracticeQuestions.forEach(function (question, index) {
+                var selected = iqPracticeForm.querySelector(
+                    'input[name="' + question.name + '"]:checked'
+                );
+                var feedback = document.getElementById("iqFeedbackQ" + (index + 1));
+                var isCorrect = selected && selected.value === question.answer;
+
+                if (isCorrect) score += 1;
+                if (feedback) {
+                    feedback.textContent = isCorrect
+                        ? "Correct. " + question.explanation
+                        : "Not quite. Correct answer: " + question.correct + ". " + question.explanation;
+                    feedback.hidden = false;
+                }
+            });
+
+            if (iqPracticeResult) {
+                iqPracticeResult.textContent =
+                    "You scored " + score + " of " + iqPracticeQuestions.length +
+                    ". Time taken: " + formatIqTime(elapsedSeconds) + ".";
+                iqPracticeResult.hidden = false;
+            }
+        });
+
+        iqPracticeForm.addEventListener("reset", function () {
+            if (iqTimerInterval !== null) {
+                window.clearInterval(iqTimerInterval);
+                iqTimerInterval = null;
+            }
+            iqTimerStartedAt = null;
+            if (iqPracticeTimer) iqPracticeTimer.textContent = "Time elapsed: 00:00";
+            if (iqStartTestButton) iqStartTestButton.disabled = false;
+            if (iqSubmitAnswersButton) iqSubmitAnswersButton.disabled = true;
+            iqQuestionGroups.forEach(function (group) {
+                group.disabled = true;
+            });
+
+            iqPracticeQuestions.forEach(function (_, index) {
+                var feedback = document.getElementById("iqFeedbackQ" + (index + 1));
+                if (feedback) {
+                    feedback.textContent = "";
+                    feedback.hidden = true;
+                }
+            });
+            if (iqPracticeResult) {
+                iqPracticeResult.textContent = "";
+                iqPracticeResult.hidden = true;
+            }
+        });
+    }
+
     var REQUIRED_FIELDS = [
         { id: "participant_reference", label: "Participant Reference ID", errorId: "ref_error" },
         { id: "experimental_condition", label: "Experimental Condition", errorId: "cond_error" },

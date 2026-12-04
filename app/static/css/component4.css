@@ -4,6 +4,112 @@
    Feature 006: Cognitive Engagement & Learning Retention Prototype Workflow
 ============================================================================= */
 
+.page-heading--component4 {
+    background: linear-gradient(115deg, #173b73 0%, #3656b8 54%, #7046ad 100%);
+    border: 0;
+    border-radius: 0 0 1.25rem 1.25rem;
+    box-shadow: 0 12px 28px rgba(30, 58, 138, 0.2);
+    padding-block: 2.25rem;
+}
+
+.page-heading--component4 .page-heading__title {
+    max-width: 900px;
+    border-left: 4px solid #fbbf24;
+    color: #fff;
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    line-height: 1.25;
+    padding-left: 1rem;
+    text-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+}
+
+.iq-practice-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.iq-practice-start-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.iq-practice-timer {
+    margin: 0;
+    color: var(--text-secondary);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.iq-practice-question {
+    min-width: 0;
+    margin: 0;
+    padding: 1rem 1.25rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 12px);
+    background: var(--bg-surface);
+}
+
+.iq-practice-question legend {
+    max-width: 100%;
+    padding: 0 0.35rem;
+    color: var(--text-primary);
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.iq-practice-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.65rem;
+}
+
+.iq-practice-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 8px);
+    color: var(--text-secondary);
+    cursor: pointer;
+    line-height: 1.45;
+}
+
+.iq-practice-option input {
+    flex: 0 0 auto;
+    margin: 0.2rem 0 0;
+    accent-color: #3656b8;
+}
+
+.iq-practice-option:focus-within {
+    outline: 2px solid #3656b8;
+    outline-offset: 2px;
+}
+
+.iq-practice-feedback,
+.iq-practice-result {
+    margin: 0.8rem 0 0;
+    padding: 0.7rem 0.85rem;
+    border-left: 3px solid #3656b8;
+    border-radius: 0 var(--radius-md, 8px) var(--radius-md, 8px) 0;
+    background: #eff6ff;
+    color: #1e3a8a;
+    line-height: 1.5;
+}
+
+.iq-practice-result {
+    font-weight: 700;
+}
+
+@media (max-width: 600px) {
+    .iq-practice-options {
+        grid-template-columns: 1fr;
+    }
+}
+
 .recall-summary-group {
     margin-top: 1.25rem;
 }
@@ -17,7 +123,7 @@
 
 .recall-summary-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(180px, 1fr));
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
     gap: 1rem;
     margin: 1.25rem 0;
 }
@@ -36,7 +142,9 @@
     box-shadow: var(--shadow-sm);
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 0.4rem;
+    text-align: center;
 }
 
 .recall-summary-card--brain {
