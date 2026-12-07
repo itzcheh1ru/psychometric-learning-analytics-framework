@@ -87,6 +87,21 @@ def build_quality_report(source_reports: list[dict], valid_records: pd.DataFrame
         "duplicate_records": sum(
             int(source["duplicate_records"]) for source in source_reports
         ),
+        "duplicate_participant_week_groups": sum(
+            int(source["duplicate_participant_week_groups"])
+            for source in source_reports
+        ),
+        "conflicting_duplicate_groups": sum(
+            int(source["conflicting_duplicate_groups"])
+            for source in source_reports
+        ),
+        "duplicate_conflicting_fields": sorted(
+            {
+                field
+                for source in source_reports
+                for field in source["duplicate_conflicting_fields"]
+            }
+        ),
         "invalid_records": sum(
             int(source["invalid_records"]) for source in source_reports
         ),

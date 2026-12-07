@@ -556,11 +556,12 @@ def normalize_week_export(
         canonical["_prompt_detail_invalid"] = False
         canonical.loc[malformed, "_prompt_detail_invalid"] = True
 
+    follow_up_measure = None
     if "follow_up_prompt_behaviour" in resolved:
-        measure = _normalize_follow_up_measure(
+        follow_up_measure = _normalize_follow_up_measure(
             resolved["follow_up_prompt_behaviour"]
         )
-        canonical["follow_up_prompt_measure"] = measure
+        canonical["follow_up_prompt_measure"] = follow_up_measure
 
     invalid_reasons = {}
     for index, row in canonical.iterrows():
@@ -616,6 +617,31 @@ def normalize_week_export(
         keep="first",
     )
     duplicate_records = int(duplicate_mask.sum())
+    duplicate_rows = canonical.loc[
+        canonical.duplicated(
+            subset=["participant_reference", "study_week"],
+            keep=False,
+        )
+    ]
+    duplicate_groups = duplicate_rows.drop_duplicates(
+        subset=["participant_reference", "study_week"]
+    )
+    conflicting_duplicate_groups = 0
+    duplicate_conflicting_fields = set()
+    for _, group in duplicate_rows.groupby(
+        ["participant_reference", "study_week"],
+        sort=False,
+        dropna=False,
+    ):
+        conflicting_fields = [
+            field
+            for field in CANONICAL_FIELDS
+            if field not in {"participant_reference", "study_week"}
+            and group[field].nunique(dropna=False) > 1
+        ]
+        if conflicting_fields:
+            conflicting_duplicate_groups += 1
+            duplicate_conflicting_fields.update(conflicting_fields)
     canonical = canonical.loc[~duplicate_mask].copy()
 
     helper_columns = [
@@ -637,11 +663,20 @@ def normalize_week_export(
     canonical = canonical.reset_index(drop=True)
     canonical.attrs["quality"] = {
         "source_file": file_path.name,
+        "source_columns": [str(column) for column in source.columns],
+        "mapped_fields": sorted(resolved),
+        "consent_column_present": consent_column is not None,
+        "follow_up_prompt_measure": follow_up_measure,
         "study_week": week_number,
         "raw_records": int(len(source)),
         "excluded_consent_records": excluded_consent_records,
         "invalid_records": invalid_records,
         "duplicate_records": duplicate_records,
+        "duplicate_participant_week_groups": int(len(duplicate_groups)),
+        "conflicting_duplicate_groups": conflicting_duplicate_groups,
+        "duplicate_conflicting_fields": sorted(
+            duplicate_conflicting_fields
+        ),
         "valid_records": int(len(canonical)),
         "missing_fields": absent_fields,
         "missing_value_counts": missing_value_counts,

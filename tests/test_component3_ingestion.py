@@ -149,6 +149,8 @@ def test_duplicate_normalized_participant_week_keeps_first_source_row(
     assert len(frame) == 1
     assert frame.loc[0, "ai_study_hours"] == 1
     assert quality["duplicate_records"] == 1
+    assert quality["conflicting_duplicate_groups"] == 1
+    assert quality["duplicate_conflicting_fields"] == ["ai_study_hours"]
 
 
 def test_week_filename_mismatch_is_rejected(monkeypatch, tmp_path):
@@ -208,6 +210,26 @@ def test_build_dataset_writes_quality_report_and_preserves_original_files(
     monkeypatch.setattr(prepare_dataset, "PROCESSED_DIR", processed_dir)
     monkeypatch.setattr(
         prepare_dataset,
+        "_workbook_provenance",
+        lambda _path: {
+            "worksheet_names": ["Sheet1"],
+            "creator_metadata_present": False,
+            "created_timestamp_present": False,
+            "modified_timestamp_present": False,
+        },
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
+        "COVERAGE_REPORT_FILE",
+        report_dir / "coverage_report.json",
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
+        "TRAJECTORY_REPORT_FILE",
+        report_dir / "participant_trajectory_report.csv",
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
         "QUALITY_REPORT_FILE",
         report_dir / "data_quality_report.json",
     )
@@ -221,6 +243,12 @@ def test_build_dataset_writes_quality_report_and_preserves_original_files(
     report = json.loads(
         (report_dir / "data_quality_report.json").read_text(encoding="utf-8")
     )
+    coverage = json.loads(
+        (report_dir / "coverage_report.json").read_text(encoding="utf-8")
+    )
+    trajectories = pd.read_csv(
+        report_dir / "participant_trajectory_report.csv"
+    )
 
     assert result["study_week"].tolist() == [1, 2]
     assert report["raw_records"] == 2
@@ -229,6 +257,12 @@ def test_build_dataset_writes_quality_report_and_preserves_original_files(
     assert report["repeated_participants"] == 1
     assert report["available_weeks"] == [1, 2]
     assert report["records_per_week"]["Week 1"]["valid_records"] == 1
+    assert report["source_files"][0]["worksheet_names"] == ["Sheet1"]
+    assert report["privacy_checks"]["participant_reference_preserved"] is True
+    assert coverage["total_student_week_records"] == 2
+    assert coverage["weekly_coverage"]["Week 2"]["student_week_records"] == 1
+    assert trajectories["weeks_observed"].tolist() == ["1;2"]
+    assert trajectories["complete_six_week_trajectory"].tolist() == [False]
     assert week_one_path.read_bytes() == b"week-one-source"
     assert week_two_path.read_bytes() == b"week-two-source"
 
@@ -310,8 +344,28 @@ def test_build_dataset_ingests_future_weeks_with_variable_schemas(
     monkeypatch.setattr(prepare_dataset, "PROCESSED_DIR", processed_dir)
     monkeypatch.setattr(
         prepare_dataset,
+        "_workbook_provenance",
+        lambda _path: {
+            "worksheet_names": ["Sheet1"],
+            "creator_metadata_present": False,
+            "created_timestamp_present": False,
+            "modified_timestamp_present": False,
+        },
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
         "QUALITY_REPORT_FILE",
         report_dir / "data_quality_report.json",
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
+        "COVERAGE_REPORT_FILE",
+        report_dir / "coverage_report.json",
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
+        "TRAJECTORY_REPORT_FILE",
+        report_dir / "participant_trajectory_report.csv",
     )
     monkeypatch.setattr(
         prepare_dataset.pd,

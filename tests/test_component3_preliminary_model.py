@@ -124,8 +124,11 @@ def test_preliminary_status_does_not_claim_model_when_report_has_no_selection(
     assert status["status"] == "no_candidate_passed_baseline"
 
 
-def test_preliminary_experiment_keeps_the_final_five_week_gate():
-    readiness = get_training_readiness()
+def test_preliminary_experiment_keeps_the_final_five_week_gate(tmp_path):
+    for week in range(1, 4):
+        (tmp_path / f"Week_{week:02d}_REAL.xlsx").touch()
+
+    readiness = get_training_readiness(raw_dir=tmp_path)
 
     assert readiness["minimum_completed_weeks"] == 5
     assert readiness["completed_weeks"] == [1, 2, 3]

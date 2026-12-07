@@ -152,12 +152,38 @@ def test_build_dataset_uses_week_one_consent_for_follow_up_exports(
 
     raw_dir = tmp_path / "raw"
     processed_dir = tmp_path / "processed"
+    report_dir = tmp_path / "reports" / "component3"
     raw_dir.mkdir()
     processed_dir.mkdir()
     (raw_dir / "Week_01_REAL.xlsx").touch()
     (raw_dir / "Week_02_REAL.xlsx").touch()
     monkeypatch.setattr(prepare_dataset, "RAW_DIR", raw_dir)
     monkeypatch.setattr(prepare_dataset, "PROCESSED_DIR", processed_dir)
+    monkeypatch.setattr(
+        prepare_dataset,
+        "QUALITY_REPORT_FILE",
+        report_dir / "data_quality_report.json",
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
+        "COVERAGE_REPORT_FILE",
+        report_dir / "coverage_report.json",
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
+        "TRAJECTORY_REPORT_FILE",
+        report_dir / "participant_trajectory_report.csv",
+    )
+    monkeypatch.setattr(
+        prepare_dataset,
+        "_workbook_provenance",
+        lambda _path: {
+            "worksheet_names": ["Sheet1"],
+            "creator_metadata_present": False,
+            "created_timestamp_present": False,
+            "modified_timestamp_present": False,
+        },
+    )
 
     week_one = pd.DataFrame(
         [

@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from app.services.longitudinal.feature_engineering import (
+    build_feature_dataset,
     calculate_shift_index,
     calculate_weekly_changes,
     generate_indicators,
@@ -221,3 +222,40 @@ def test_feature_metadata_describes_schema_missingness_and_target(
     assert summary["feature_count"] == transformed.shape[1]
     assert summary["available_weeks"] == [1, 2, 3, 4]
     assert summary["target_definition"] == schema["target_definition"]
+
+
+def test_exported_feature_dataset_is_chronologically_ordered(
+    monkeypatch,
+    tmp_path,
+):
+    source = weekly_rows()
+    input_file = tmp_path / "weekly_clean.csv"
+    output_file = tmp_path / "weekly_features.csv"
+    source.to_csv(input_file, index=False)
+    monkeypatch.setattr(
+        "app.services.longitudinal.feature_engineering.INPUT_FILE",
+        input_file,
+    )
+    monkeypatch.setattr(
+        "app.services.longitudinal.feature_engineering.OUTPUT_FILE",
+        output_file,
+    )
+    monkeypatch.setattr(
+        feature_pipeline,
+        "FEATURE_SCHEMA_FILE",
+        tmp_path / "feature_schema.json",
+    )
+    monkeypatch.setattr(
+        feature_pipeline,
+        "FEATURE_SUMMARY_FILE",
+        tmp_path / "feature_summary.json",
+    )
+
+    result = build_feature_dataset()
+
+    assert result[["study_week", "participant_reference"]].values.tolist() == [
+        [1, "P1"],
+        [2, "P1"],
+        [3, "P1"],
+        [4, "P1"],
+    ]

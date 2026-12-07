@@ -316,16 +316,22 @@ A strict separation of concerns is maintained between statistical estimation and
 
 ### Weekly Participant Record Structure
 
-Component 3 tracks study behaviour and academic prompt interactions across repeated weekly observations (4–6 weeks planned duration):
+Component 3 analyses study behaviour and academic prompt interactions across
+the verified six-week diary window. The canonical dataset contains 605 valid
+participant-week observations, including 100 complete six-week trajectories
+and one participant with a missing Week 2 observation. Research
+interpretation, longitudinal indicators, provisional pattern categories, and
+validation boundaries are specified in the
+[Component 3 Research Framework](./component3_research_framework.md).
 
 | Variable | Type / Constraints | Description |
 |----------|-------------------|-------------|
 | `participant_reference` | String (1–20 chars, regex `^[A-Za-z0-9\-]+$`) | Anonymised research participant identifier |
-| `study_week` | Categorical ("Week 1" – "Week 6") | Observation week index |
+| `study_week` | Integer (1–6) | Observation week index |
 | `ai_study_hours` | Float ($0.0 \le h \le 168.0$) | Weekly study hours involving active Generative AI assistance |
 | `independent_study_hours` | Float ($0.0 \le h \le 168.0$) | Weekly study hours completed without direct AI assistance |
 | `workload_pressure` | Categorical (Low, Moderate, High) | Self-reported academic workload/deadline pressure |
-| `learning_activity` | Categorical (7 academic activities) | Dominant learning activity for the study week |
+| `learning_activity` | Categorical (mapped study activities) | Participant-reported main learning activity for the study week |
 | `study_methods` | Multi-select categories | Self-reported study methods; weekly category counts can overlap |
 | `perceived_productivity` | Five ordered self-report categories | Perceived weekly productivity, not objective performance |
 | `prompt_count` | Integer ($0 \le n \le 2000$) | Weekly count of academic GenAI prompts (no raw text stored) |

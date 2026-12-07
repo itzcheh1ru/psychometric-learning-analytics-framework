@@ -178,6 +178,11 @@ def build_feature_dataset():
         ],
         axis=1,
     )
+    if {"study_week", "participant_reference"}.issubset(feature_dataset.columns):
+        feature_dataset = feature_dataset.sort_values(
+            ["study_week", "participant_reference"],
+            kind="stable",
+        ).reset_index(drop=True)
     feature_dataset.to_csv(OUTPUT_FILE, index=False)
     schema_file, summary_file = write_feature_metadata(
         pipeline,
