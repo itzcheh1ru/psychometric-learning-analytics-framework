@@ -80,7 +80,7 @@ def build_research_dataset() -> pd.DataFrame:
     clean = prepare_dataset.build_dataset()
     if clean.empty:
         return clean
-    return build_feature_dataset()
+    return build_feature_dataset(include_participant_features=True)
 
 
 def _week_number(value) -> int | None:

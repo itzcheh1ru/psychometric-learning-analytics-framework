@@ -153,7 +153,7 @@ def engineer_behavioral_features(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def build_feature_dataset():
+def build_feature_dataset(include_participant_features: bool = False):
     if not INPUT_FILE.exists():
         raise FileNotFoundError(f"Input file not found: {INPUT_FILE}")
 
@@ -205,6 +205,13 @@ def build_feature_dataset():
     print(f"\nSaved to:\n{OUTPUT_FILE}")
     print(f"Feature schema: {schema_file}")
     print(f"Feature summary: {summary_file}")
+    if include_participant_features:
+        from app.services.longitudinal.participant_features import (
+            write_longitudinal_datasets,
+        )
+
+        write_longitudinal_datasets(df)
+        print("Participant longitudinal features: generated")
     return feature_dataset
 
 
@@ -212,4 +219,4 @@ if __name__ == "__main__":
     from app.services.longitudinal.prepare_dataset import build_dataset
 
     build_dataset()
-    build_feature_dataset()
+    build_feature_dataset(include_participant_features=True)
