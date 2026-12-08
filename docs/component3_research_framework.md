@@ -2,9 +2,10 @@
 
 ## Status and scope
 
-This is a research and analysis specification for the verified six-week
-Component 3 diary dataset. It does not implement analytics, assign participant
-patterns, make recommendations from observed records, or train a model.
+This is the research framework and interpretation boundary for the verified
+six-week Component 3 diary dataset. The explainable descriptive pattern
+analysis is implemented separately from the exploratory ML experiment.
+Recommendations and student-facing pattern exposure are not implemented.
 
 The verified canonical data contains 605 student-week observations from 101
 participants. One participant is missing Week 2; 100 participants have all six
@@ -259,5 +260,51 @@ possible to evaluate, subject to item-level coverage:
 
 Six weeks do **not** by themselves establish causation, learning effectiveness,
 long-term effects, complete SRL, or that any proposed pattern category occurs.
-No cohort pattern prevalence, participant classification, model result, or
-recommendation outcome is asserted here.
+Pattern states remain descriptive and provisional; they are not validated
+student types. Cohort distributions are suppressed when any displayed group
+contains fewer than five participants.
+
+## J. Implemented pattern-evolution analysis
+
+The rule-based analysis reads only the verified canonical weekly file and
+produces the following private research outputs:
+
+- `component3_weekly_behavior_profiles.csv`: one row per observed
+  participant-week, with weekly features, descriptive state, explanation, and
+  exact-adjacent-week changes.
+- `component3_participant_pattern_evolution.json`: chronological weekly
+  states and evidence, including explicit unobserved calendar-week slots.
+- `component3_participant_pattern_transitions.csv`: changes between
+  consecutive, classifiable states; a move from “Insufficient Evidence” is
+  not counted as a behavioural transition.
+- `component3_participant_overall_profiles.csv`: one longitudinal summary per
+  participant, with coverage, endpoint summaries, category frequencies,
+  changes, and limitations.
+- `cohort_pattern_evolution.json`: privacy-protected weekly and overall
+  distributions only; participant codes and individual records are excluded.
+- `ml_rule_pattern_comparison.json`: measured aggregate agreement with the
+  separately labelled exploratory ML assignments; small contingency cells are
+  suppressed.
+
+The implementation uses only exact adjacent calendar-week pairs for weekly
+changes. Missing responses and weeks remain missing; no transition bridges a
+gap. Numeric linear slopes require the existing minimum of four observed
+values across four distinct weeks. Ordinal workload, productivity, and prompt
+detail are summarized as categories without treating category steps as equal
+intervals. Week 1 follow-up prompting is kept separate from the Week 2–6
+agreement measure.
+
+Substantial numeric changes use the existing empirical rule: an absolute
+change must exceed the metric's prefix-specific Q3 + 1.5 × IQR reference, with
+at least 20 reference pairs. This is a dataset-relative descriptive fence,
+not an educational threshold. “Balanced and Consistent” means both study
+modes are observed and available empirical comparisons show no substantial
+share change; it does not mean a 50/50 split.
+
+The evidence-level labels (“Insufficient”, “Limited”, “Moderate”, and
+“Stronger Evidence”) describe observation coverage, directional consistency,
+change magnitude under the empirical fence, and corroboration. They are not
+probabilities. The K-Means assignments remain “Exploratory ML Pattern
+Discovery” and are never substituted for the individual longitudinal states.
+Neither analytical output is exposed to students; recommendations are not
+generated.
