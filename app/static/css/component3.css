@@ -4026,3 +4026,220 @@
         border-radius: 7px;
     }
 }
+
+/* Reference-inspired neutral cards and blue actions for Component 3. */
+#mainContent:has(.c3-page-nav) {
+    width: 100%;
+    max-width: 1160px;
+    margin-inline: auto;
+    padding-bottom: 1.5rem;
+    gap: 0.65rem;
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading {
+    order: 0;
+    margin: 1rem clamp(0.75rem, 2.4vw, 1.75rem) 0.25rem;
+    padding: 1.15rem clamp(1rem, 2.5vw, 1.6rem);
+    background: #fff;
+    border: 1px solid #e1e5eb;
+    border-radius: 0.65rem;
+    box-shadow: 0 1px 3px rgba(27, 39, 57, 0.04);
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading .breadcrumb {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin-bottom: 1rem;
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading .breadcrumb__link {
+    color: #1a4480;
+    font-weight: 650;
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading .breadcrumb__sep {
+    display: none;
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading .breadcrumb__current {
+    padding: 0.25rem 0.55rem;
+    color: #536174;
+    background: #f4f6f8;
+    border: 1px solid #e6e9ee;
+    border-radius: 0.35rem;
+    font-size: 0.74rem;
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading .c3-page-eyebrow {
+    color: #1a4480;
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading .page-heading__title {
+    color: #1f2937;
+    font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+    letter-spacing: -0.025em;
+}
+
+#mainContent:has(.c3-page-nav) > .page-heading .page-heading__desc {
+    color: #5b6573;
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+#mainContent:has(.c3-page-nav) > .c3-page-nav {
+    margin: 0 clamp(0.75rem, 2.4vw, 1.75rem) 0.25rem;
+    padding: 0.35rem;
+    flex-wrap: wrap;
+    overflow: visible;
+    background: #fff;
+    border: 1px solid #e1e5eb;
+    border-radius: 0.65rem;
+    box-shadow: 0 1px 3px rgba(27, 39, 57, 0.04);
+}
+
+#mainContent:has(.c3-page-nav) > .c3-page-nav a {
+    min-height: 2.5rem;
+    padding-inline: 0.85rem;
+    color: #3d4b5d;
+    border-radius: 0.4rem;
+    font-size: 0.84rem;
+}
+
+#mainContent:has(.c3-page-nav) > .c3-page-nav a:first-child,
+#mainContent:has(.c3-page-nav) > .c3-page-nav a:first-child:hover {
+    color: #fff;
+    background: #1a4480;
+}
+
+#mainContent:has(.c3-page-nav) > .c3-page-nav a:hover {
+    color: #173c70;
+    background: #edf2f8;
+}
+
+.c3-student-snapshot,
+.c3-user-data,
+.c3-student-checkin,
+.c3-student-section {
+    background: #fff;
+    border: 1px solid #e1e5eb;
+    border-radius: 0.65rem;
+    box-shadow: 0 1px 3px rgba(27, 39, 57, 0.04);
+}
+
+.c3-student-snapshot .section-heading,
+.c3-student-section__title,
+.c3-student-checkin .section-heading {
+    color: #1f2937;
+}
+
+.c3-student-snapshot .section-subheading,
+.c3-student-section__intro,
+.c3-student-checkin .section-subheading {
+    color: #5b6573;
+}
+
+.c3-data-scope--user {
+    color: #1a4480;
+    background: #e8eef8;
+}
+
+.c3-snapshot-primary,
+.c3-student-overview__primary,
+.c3-student-goal,
+.c3-student-next-step {
+    background: #f2f6fb;
+    border-color: #dce5f0;
+}
+
+.c3-snapshot-primary,
+.c3-student-overview__primary {
+    border-left-color: #1a4480;
+}
+
+.c3-student-checkin .proto-notice {
+    color: #35465b;
+    background: #f3f6fa;
+    border-color: #dce4ee;
+    border-left-color: #1a4480;
+    border-radius: 0.45rem;
+}
+
+#weeklyRecordForm > .c3-form-step,
+#weeklyRecordForm > .c3-form-step:first-of-type {
+    background: #fff;
+    border: 1px solid #e1e5eb;
+    border-left: 3px solid #d5dfeb;
+    border-radius: 0.55rem;
+    box-shadow: none;
+}
+
+#weeklyRecordForm > .c3-form-step:first-of-type {
+    border-left-color: #1a4480;
+}
+
+#weeklyRecordForm > .c3-form-step:not(:first-of-type) .form-fieldset__legend > span:first-child {
+    background: #1a4480;
+}
+
+#weeklyRecordForm .form-input:focus,
+#weeklyRecordForm .form-select:focus {
+    border-color: #1a4480;
+    outline-color: rgba(26, 68, 128, 0.2);
+}
+
+#mainContent:has(.c3-page-nav) .btn--primary,
+#weeklyRecordForm .form-actions .btn--primary,
+.c3-student-checkin .btn--primary,
+.c3-student-next-step .btn--primary {
+    color: #fff;
+    background: #1a4480;
+    border-color: #1a4480;
+    border-radius: 0.4rem;
+    box-shadow: none;
+}
+
+#mainContent:has(.c3-page-nav) .btn--primary:hover,
+#weeklyRecordForm .form-actions .btn--primary:hover,
+.c3-student-checkin .btn--primary:hover,
+.c3-student-next-step .btn--primary:hover {
+    background: #133566;
+    border-color: #133566;
+    box-shadow: none;
+}
+
+#mainContent:has(.c3-page-nav) .btn--outline {
+    color: #1a4480;
+    border-color: #9eafc4;
+    border-radius: 0.4rem;
+}
+
+#mainContent:has(.c3-page-nav) .btn--outline:hover {
+    color: #173c70;
+    background: #edf2f8;
+    border-color: #1a4480;
+}
+
+#mainContent:has(.c3-page-nav) button:focus-visible,
+#mainContent:has(.c3-page-nav) input:focus-visible,
+#mainContent:has(.c3-page-nav) select:focus-visible,
+#mainContent:has(.c3-page-nav) textarea:focus-visible,
+#mainContent:has(.c3-page-nav) a:focus-visible,
+#mainContent:has(.c3-page-nav) summary:focus-visible {
+    outline: 3px solid #1a4480;
+    outline-offset: 2px;
+}
+
+.c3-research-panel,
+.c3-definitions {
+    border-color: #e1e5eb;
+    border-radius: 0.65rem;
+    box-shadow: 0 1px 3px rgba(27, 39, 57, 0.04);
+}
+
+@media (max-width: 700px) {
+    #mainContent:has(.c3-page-nav) > .page-heading,
+    #mainContent:has(.c3-page-nav) > .c3-page-nav {
+        margin-inline: 0.75rem;
+    }
+}
