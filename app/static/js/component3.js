@@ -1397,13 +1397,6 @@
             card.className = "c3-key-insight";
             appendText(
                 card,
-                "span",
-                "c3-student-overview__label",
-                "EVIDENCE LEVEL · " +
-                    (explanation.evidence_level || "Insufficient Evidence")
-            );
-            appendText(
-                card,
                 "h4",
                 "",
                 explanation.pattern ||
@@ -1412,6 +1405,23 @@
             );
             appendText(
                 card,
+                "span",
+                "c3-student-overview__label",
+                "EVIDENCE LEVEL · " +
+                    (explanation.evidence_level || "Insufficient Evidence")
+            );
+            var evidenceDisclosure = document.createElement("details");
+            evidenceDisclosure.className = "c3-pattern-evidence-disclosure";
+            appendText(
+                evidenceDisclosure,
+                "summary",
+                "",
+                "Why this pattern?"
+            );
+            var evidenceContent = document.createElement("div");
+            evidenceContent.className = "c3-pattern-evidence-content";
+            appendText(
+                evidenceContent,
                 "p",
                 "c3-student-insight__text",
                 explanation.explanation ||
@@ -1419,7 +1429,7 @@
             );
             if (explanation.weeks_used && explanation.weeks_used.length) {
                 appendText(
-                    card,
+                    evidenceContent,
                     "p",
                     "c3-key-insight__meta",
                     "Weeks considered: " + explanation.weeks_used.join(", ")
@@ -1434,7 +1444,7 @@
                 explanation.supporting_indicators.forEach(function (indicator) {
                     appendText(indicators, "li", "", indicator);
                 });
-                card.appendChild(indicators);
+                evidenceContent.appendChild(indicators);
             }
             if (explanation.changes && explanation.changes.length) {
                 var changes = document.createElement("ul");
@@ -1479,14 +1489,16 @@
                     }
                     appendText(changes, "li", "", valueText);
                 });
-                card.appendChild(changes);
+                evidenceContent.appendChild(changes);
             }
             appendText(
-                card,
+                evidenceContent,
                 "small",
                 "c3-data-note",
                 "This is a description of observed responses, not a cause or diagnosis."
             );
+            evidenceDisclosure.appendChild(evidenceContent);
+            card.appendChild(evidenceDisclosure);
             userKeyInsight.appendChild(card);
         }
 
@@ -1623,12 +1635,15 @@
                 function (goal) {
                     if (
                         goal &&
+                        goal.goal_id &&
+                        goal.text &&
                         !options.some(function (item) {
-                            return item.goal === goal;
+                            return item.goal_id === goal.goal_id;
                         })
                     ) {
                         options.push({
-                            goal: goal,
+                            goal_id: goal.goal_id,
+                            text: goal.text,
                             recommendation: recommendation.title
                         });
                     }
@@ -1637,8 +1652,8 @@
         });
         options.forEach(function (item) {
             var option = document.createElement("option");
-            option.value = item.goal;
-            option.textContent = item.recommendation + " — " + item.goal;
+            option.value = item.goal_id;
+            option.textContent = item.recommendation + " — " + item.text;
             studentGoalSelect.appendChild(option);
         });
         studentGoal.hidden = options.length === 0;
@@ -2221,6 +2236,7 @@
             });
         userCurrentPattern.textContent =
             "Calculating your personal study pattern…";
+        userCurrentPattern.classList.remove("is-error");
         clearAndAppend(
             userKeyInsight,
             "p",
@@ -2261,10 +2277,25 @@
             body: JSON.stringify({records: participantRecords})
         })
             .then(function (response) {
-                return response.json().then(function (data) {
+                return response.text().then(function (body) {
+                    var data;
+                    try {
+                        data = body ? JSON.parse(body) : {};
+                    } catch (error) {
+                        throw new Error(
+                            "The analysis service returned an unreadable response (HTTP " +
+                                response.status +
+                                ")."
+                        );
+                    }
                     if (!response.ok) {
                         throw new Error(
-                            data.message || "Personal analysis could not be calculated."
+                            (data && typeof data.message === "string"
+                                ? data.message
+                                : null) ||
+                                "The analysis service returned HTTP " +
+                                    response.status +
+                                    "."
                         );
                     }
                     return data;
@@ -2282,6 +2313,45 @@
                     "Your check-in is saved locally, but personal analysis could not be loaded: " +
                     error.message;
                 userCurrentPattern.classList.add("is-error");
+                clearAndAppend(
+                    userParticipantCharts,
+                    "p",
+                    "c3-user-data__empty",
+                    "Your saved check-ins are unchanged. Select “View saved analysis” to retry."
+                );
+                clearAndAppend(
+                    userKeyInsight,
+                    "p",
+                    "c3-user-data__empty",
+                    "Pattern evidence is unavailable because the analysis request did not complete."
+                );
+                clearAndAppend(
+                    studentPatternTransitions,
+                    "p",
+                    "c3-user-data__empty",
+                    "Pattern transitions are unavailable because the analysis request did not complete."
+                );
+                clearAndAppend(
+                    studentChangeSummary,
+                    "p",
+                    "c3-user-data__empty",
+                    "Week-to-week summaries are unavailable because the analysis request did not complete."
+                );
+                clearAndAppend(
+                    studentLimitationsContent,
+                    "p",
+                    "c3-data-note",
+                    "Analysis limitations are unavailable because the analysis request did not complete."
+                );
+                clearAndAppend(
+                    userRecommendations,
+                    "p",
+                    "c3-user-data__empty",
+                    "Recommendations are unavailable because the analysis request did not complete."
+                );
+                if (studentGoal) {
+                    studentGoal.hidden = true;
+                }
                 console.error("User check-in analysis error:", error);
             });
     }
