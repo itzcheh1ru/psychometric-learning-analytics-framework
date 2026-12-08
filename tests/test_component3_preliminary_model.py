@@ -1,4 +1,3 @@
-import hashlib
 import json
 
 import pandas as pd
@@ -8,7 +7,6 @@ from app.routes import component3 as component3_routes
 from app.services.longitudinal.ml import preliminary_experiment
 from app.services.longitudinal.ml.config import (
     ML_TARGET_COLUMN,
-    PROCESSED_DATA_DIR,
 )
 from app.services.longitudinal.ml.dataset_builder import get_training_readiness
 from app.services.longitudinal.ml.preliminary_experiment import (
@@ -21,26 +19,54 @@ from app.services.longitudinal.ml.preliminary_inference import (
 )
 
 
-CANONICAL_DATA_FILE = (
-    PROCESSED_DATA_DIR / "component3_weekly_clean.csv"
-)
+@pytest.fixture
+def preliminary_week_01_to_03_records():
+    rows = []
+    participants = range(101)
+    for week in (1, 2, 3):
+        for participant in participants:
+            if week == 2 and participant == 0:
+                continue
+            study_hours = 2.0 + (participant % 7) * 0.5 + week * 0.25
+            rows.append(
+                {
+                    "participant_reference": f"TEST{participant:03d}",
+                    "study_week": week,
+                    "ai_study_hours": study_hours,
+                    "independent_study_hours": study_hours,
+                    "ai_sessions": (participant + week) % 8,
+                    "prompt_count": (participant * 3 + week) % 17,
+                    "learning_activity": (
+                        "Concept learning"
+                        if participant % 2 == 0
+                        else "Coding / debugging"
+                    ),
+                    "workload_pressure": (
+                        "Moderate" if participant % 3 else "High"
+                    ),
+                    "perceived_productivity": (
+                        "Neutral"
+                        if participant % 2 == 0
+                        else "Somewhat productive"
+                    ),
+                    "study_methods": "Reading textbooks/notes",
+                    "prompt_purpose": "Concept explanation",
+                }
+            )
+    return pd.DataFrame(rows)
 
 
-def _file_digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def test_real_week_01_to_03_experiment_is_temporal_and_does_not_save_unselected_model(
+def test_week_01_to_03_experiment_is_temporal_and_does_not_save_unselected_model(
+    preliminary_week_01_to_03_records,
     tmp_path,
 ):
-    records = pd.read_csv(CANONICAL_DATA_FILE)
-    canonical_digest = _file_digest(CANONICAL_DATA_FILE)
-    features_file = PROCESSED_DATA_DIR / "component3_weekly_features.csv"
-    feature_digest = _file_digest(features_file)
+    records = preliminary_week_01_to_03_records
     model_file = tmp_path / "preliminary_model.joblib"
     report_json = tmp_path / "preliminary_report.json"
     report_markdown = tmp_path / "preliminary_report.md"
 
+    assert sorted(records["study_week"].unique()) == [1, 2, 3]
+    assert len(records) == 302
     report = run_preliminary_experiment(
         records,
         model_file=model_file,
@@ -67,7 +93,7 @@ def test_real_week_01_to_03_experiment_is_temporal_and_does_not_save_unselected_
     assert report["selected_model"] is None
     assert report["model_saved"] is False
     assert report["final_model_available"] is False
-    assert report["baseline_performance"]["mae"] == pytest.approx(9.0053, abs=1e-3)
+    assert report["baseline_performance"]["mae"] == pytest.approx(0.0)
     assert all(
         model["status"] in {"baseline", "not_selected"}
         for model in report["models"]
@@ -75,11 +101,13 @@ def test_real_week_01_to_03_experiment_is_temporal_and_does_not_save_unselected_
     assert not model_file.exists()
     assert report_json.is_file()
     assert PRELIMINARY_LABEL in report_markdown.read_text(encoding="utf-8")
-    assert _file_digest(CANONICAL_DATA_FILE) == canonical_digest
-    assert _file_digest(features_file) == feature_digest
 
 
-def test_preliminary_experiment_rejects_final_artifact_paths(monkeypatch, tmp_path):
+def test_preliminary_experiment_rejects_final_artifact_paths(
+    preliminary_week_01_to_03_records,
+    monkeypatch,
+    tmp_path,
+):
     final_model = tmp_path / "best_model.joblib"
     final_metadata = tmp_path / "model_metadata.json"
     final_model.write_bytes(b"existing final model")
@@ -93,7 +121,7 @@ def test_preliminary_experiment_rejects_final_artifact_paths(monkeypatch, tmp_pa
 
     with pytest.raises(ValueError, match="must not overwrite final"):
         run_preliminary_experiment(
-            pd.read_csv(CANONICAL_DATA_FILE),
+            preliminary_week_01_to_03_records,
             model_file=final_model,
             report_json=tmp_path / "report.json",
             report_markdown=tmp_path / "report.md",

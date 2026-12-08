@@ -47,9 +47,9 @@ from app.services.longitudinal.ml.preliminary_inference import (
     PreliminaryPredictionUnavailableError,
     predict_preliminary_for_user,
 )
-from app.services.longitudinal.recommendations import generate_recommendations
 from app.services.longitudinal.user import (
     UserRecordValidationError,
+    analyze_student_longitudinal_records,
     analyze_user_records,
 )
 
@@ -221,15 +221,27 @@ def predict_preliminary_student():
 
 @api_component3_bp.route("/student/analyze", methods=["POST"])
 def analyze_student_records():
-    """Analyze submitted student records without persisting or training on them."""
+    """Analyze only one student's explicitly submitted records."""
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get("records"), list):
         return jsonify({
             "status": "invalid",
             "message": "Request body must contain a records array.",
         }), 400
+    unexpected_fields = set(data) - {"records"}
+    if unexpected_fields:
+        return jsonify({
+            "status": "invalid",
+            "message": (
+                "Only the records array is accepted; participant-profile "
+                "lookups are not supported."
+            ),
+        }), 400
     try:
         profile = analyze_user_records(data["records"])
+        student_analysis = analyze_student_longitudinal_records(
+            data["records"]
+        )
     except UserRecordValidationError as error:
         return jsonify({
             "status": "invalid",
@@ -257,10 +269,6 @@ def analyze_student_records():
                 "status": "unavailable",
                 "message": str(error),
             }
-    recommendation_profile = {
-        **profile,
-        "model_factors": prediction.get("model_factors", []),
-    }
     return jsonify({
         "status": "valid",
         "persistence": False,
@@ -268,9 +276,8 @@ def analyze_student_records():
         "data_scope": "user_data",
         "profile": profile,
         "prediction": prediction,
-        "recommendations": generate_recommendations(
-            recommendation_profile
-        ),
+        "student_analysis": student_analysis,
+        "recommendations": student_analysis["recommendations"],
     }), 200
 
 

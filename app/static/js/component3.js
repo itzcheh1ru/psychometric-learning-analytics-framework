@@ -320,12 +320,20 @@
                 shown_week: shownWeek,
                 trigger_indicators: indicators,
                 recommendation_shown: {
-                    category: recommendation.category,
-                    text: recommendation.recommendation_text ||
+                    category: recommendation.category ||
+                        recommendation.recommendation_id,
+                    text: recommendation.recommendation ||
+                        recommendation.action ||
+                        recommendation.recommendation_text ||
                         recommendation.guidance,
-                    trigger_condition: recommendation.trigger_condition,
-                    reason: recommendation.reason,
-                    source_id: recommendation.source_id,
+                    trigger_condition: recommendation.trigger_condition ||
+                        recommendation.why ||
+                        recommendation.why_this_was_suggested,
+                    reason: recommendation.why ||
+                        recommendation.why_this_was_suggested ||
+                        recommendation.reason,
+                    source_id: recommendation.source_id ||
+                        recommendation.recommendation_id,
                     priority: recommendation.priority,
                     applicable_user_pattern:
                         recommendation.applicable_user_pattern
@@ -813,6 +821,7 @@
 
     function renderPersonalAnalysis(payload, userCode, userRecords) {
         var profile = payload.profile || {};
+        var studentAnalysis = payload.student_analysis || {};
         var latest = profile.latest;
         if (!latest) {
             [
@@ -887,72 +896,141 @@
                 supportingMetrics.appendChild(metric);
             });
             userCurrentPattern.appendChild(supportingMetrics);
+
+            var observedPattern = studentAnalysis.observed_pattern || {};
+            appendText(
+                userCurrentPattern,
+                "p",
+                "c3-student-insight__text",
+                "Current observed pattern: " +
+                    (observedPattern.current_pattern || "Insufficient Evidence")
+            );
+            appendText(
+                userCurrentPattern,
+                "small",
+                "c3-data-note",
+                "Overall six-week pattern: " +
+                    (observedPattern.overall_six_week_pattern ||
+                        "Insufficient Evidence") +
+                    ". Evidence level: " +
+                    (observedPattern.evidence_level || "Insufficient Evidence") +
+                    "."
+            );
+            var coverage = studentAnalysis.data_coverage || {};
+            appendText(
+                userCurrentPattern,
+                "small",
+                "c3-data-note",
+                "Observed " + (coverage.number_of_observations || 0) +
+                    " of 6 study weeks" +
+                    (coverage.missing_weeks && coverage.missing_weeks.length
+                        ? "; missing " + coverage.missing_weeks.join(", ")
+                        : "") +
+                    "."
+            );
         }
 
         if (userKeyInsight) {
             userKeyInsight.replaceChildren();
-            var insights = (profile.key_insights || []).slice(0, 1);
-            if (insights.length) {
-                insights.forEach(function (insight) {
-                    var card = document.createElement("article");
-                    card.className = "c3-key-insight";
+            var explanation = studentAnalysis.why_this_pattern || {};
+            if (explanation.explanation) {
+                var explanationCard = document.createElement("article");
+                explanationCard.className = "c3-key-insight";
+                appendText(
+                    explanationCard,
+                    "p",
+                    "c3-student-insight__text",
+                    explanation.explanation
+                );
+                if (
+                    explanation.supporting_indicators &&
+                    explanation.supporting_indicators.length
+                ) {
                     appendText(
-                        card,
-                        "p",
-                        "c3-student-insight__text",
-                        insight.statement
-                    );
-                    var values = document.createElement("ul");
-                    values.className = "c3-key-insight__values";
-                    ((insight.evidence && insight.evidence.values) || [])
-                        .forEach(function (observation) {
-                            var observedMeasures = [
-                                ["ai_study_share", "AI Study Share"],
-                                [
-                                    "independent_study_share",
-                                    "Independent Study Share"
-                                ]
-                            ];
-                            var measured = observedMeasures
-                                .filter(function (measure) {
-                                    return observation.values[measure[0]] !== null &&
-                                        observation.values[measure[0]] !== undefined;
-                                })
-                                .map(function (measure) {
-                                    return measure[1] + " " +
-                                        formatUserMetric(
-                                            observation.values[measure[0]],
-                                            "%"
-                                        );
-                                });
-                            if (measured.length) {
-                                appendText(
-                                    values,
-                                    "li",
-                                    "",
-                                    observation.week + " — " + measured.join("; ")
-                                );
-                            }
-                        });
-                    if (values.childElementCount) {
-                        card.appendChild(values);
-                    }
-                    appendText(
-                        card,
+                        explanationCard,
                         "small",
                         "c3-key-insight__meta",
-                        "Observed: " + insight.observed_weeks.join(" → ") +
-                            ". This describes a pattern, not a cause."
+                        "Indicators: " +
+                            explanation.supporting_indicators.join(", ")
                     );
-                    userKeyInsight.appendChild(card);
-                });
+                }
+                if (explanation.weeks_used && explanation.weeks_used.length) {
+                    appendText(
+                        explanationCard,
+                        "small",
+                        "c3-key-insight__meta",
+                        "Evidence weeks: " + explanation.weeks_used.join(", ") +
+                            ". Evidence level: " +
+                            (explanation.evidence_level ||
+                                "Insufficient Evidence") +
+                            "."
+                    );
+                }
+                userKeyInsight.appendChild(explanationCard);
             } else {
-                appendText(
-                    userKeyInsight,
-                    "p",
-                    "",
-                    "No insight can be generated because there are no valid comparable measures. Add another check-in with valid study-hour values to build an evidence-based pattern."
-                );
+                var insights = (profile.key_insights || []).slice(0, 1);
+                if (insights.length) {
+                    insights.forEach(function (insight) {
+                        var card = document.createElement("article");
+                        card.className = "c3-key-insight";
+                        appendText(
+                            card,
+                            "p",
+                            "c3-student-insight__text",
+                            insight.statement
+                        );
+                        var values = document.createElement("ul");
+                        values.className = "c3-key-insight__values";
+                        ((insight.evidence && insight.evidence.values) || [])
+                            .forEach(function (observation) {
+                                var observedMeasures = [
+                                    ["ai_study_share", "AI Study Share"],
+                                    [
+                                        "independent_study_share",
+                                        "Independent Study Share"
+                                    ]
+                                ];
+                                var measured = observedMeasures
+                                    .filter(function (measure) {
+                                        return observation.values[measure[0]] !== null &&
+                                            observation.values[measure[0]] !== undefined;
+                                    })
+                                    .map(function (measure) {
+                                        return measure[1] + " " +
+                                            formatUserMetric(
+                                                observation.values[measure[0]],
+                                                "%"
+                                            );
+                                    });
+                                if (measured.length) {
+                                    appendText(
+                                        values,
+                                        "li",
+                                        "",
+                                        observation.week + " — " + measured.join("; ")
+                                    );
+                                }
+                            });
+                        if (values.childElementCount) {
+                            card.appendChild(values);
+                        }
+                        appendText(
+                            card,
+                            "small",
+                            "c3-key-insight__meta",
+                            "Observed: " + insight.observed_weeks.join(" → ") +
+                                ". This describes a pattern, not a cause."
+                        );
+                        userKeyInsight.appendChild(card);
+                    });
+                } else {
+                    appendText(
+                        userKeyInsight,
+                        "p",
+                        "",
+                        "No insight can be generated because there are no valid comparable measures. Add another check-in with valid study-hour values to build an evidence-based pattern."
+                    );
+                }
             }
         }
 
@@ -1048,7 +1126,9 @@
 
         if (userRecommendations) {
             userRecommendations.replaceChildren();
-            var recommendations = payload.recommendations || [];
+            var recommendations = studentAnalysis.recommendations ||
+                payload.recommendations ||
+                [];
             var tracking;
             try {
                 tracking = recordShownRecommendations(
@@ -1075,8 +1155,20 @@
                     userRecommendations,
                     "p",
                     "",
-                    "No specific reflection prompt is suggested from this check-in yet. Your data remains available for your weekly trend."
+                    studentAnalysis.recommendation_message ||
+                        "Your six-week pattern is not yet clear enough to provide a personalised recommendation."
                 );
+                if (
+                    studentAnalysis.additional_information_that_would_help
+                ) {
+                    appendText(
+                        userRecommendations,
+                        "small",
+                        "c3-data-note",
+                        "What would help: " +
+                            studentAnalysis.additional_information_that_would_help
+                    );
+                }
             } else {
                 recommendations.slice(0, 3).forEach(function (recommendation) {
                     var card = document.createElement("article");
@@ -1096,7 +1188,9 @@
                         guidance,
                         "p",
                         "",
-                        recommendation.recommendation_text ||
+                        recommendation.recommendation ||
+                            recommendation.action ||
+                            recommendation.recommendation_text ||
                             recommendation.guidance
                     );
                     card.appendChild(guidance);
@@ -1108,11 +1202,26 @@
                         why,
                         "p",
                         "c3-student-recommendation__reason",
-                        recommendation.reason ||
+                        recommendation.why ||
+                            recommendation.why_this_was_suggested ||
+                            recommendation.reason ||
                             recommendation.evidence ||
                             recommendation.guidance
                     );
                     card.appendChild(why);
+
+                    if (
+                        recommendation.supporting_indicators &&
+                        recommendation.supporting_indicators.length
+                    ) {
+                        appendText(
+                            card,
+                            "small",
+                            "c3-student-recommendation__pattern",
+                            "Indicators: " +
+                                recommendation.supporting_indicators.join(", ")
+                        );
+                    }
 
                     var context = document.createElement("div");
                     context.className =
@@ -1127,16 +1236,43 @@
                         context,
                         "small",
                         "c3-student-recommendation__pattern",
-                        recommendation.applicable_user_pattern ||
+                        studentAnalysis.observed_pattern &&
+                            studentAnalysis.observed_pattern.current_pattern ||
+                            recommendation.applicable_user_pattern ||
                             "Your reported study pattern"
                     );
                     appendText(
                         context,
                         "small",
                         "c3-student-recommendation__week",
-                        "Based on your " + latest.study_week + " check-in"
+                        recommendation.supporting_weeks &&
+                            recommendation.supporting_weeks.length
+                            ? "Evidence weeks: " +
+                                recommendation.supporting_weeks.join(", ")
+                            : "Based on your " + latest.study_week + " check-in"
+                    );
+                    appendText(
+                        context,
+                        "small",
+                        "c3-student-recommendation__week",
+                        "Evidence level: " +
+                            (recommendation.evidence_level ||
+                                "Insufficient Evidence")
                     );
                     card.appendChild(context);
+
+                    if (
+                        recommendation.limitations &&
+                        recommendation.limitations.length
+                    ) {
+                        appendText(
+                            card,
+                            "small",
+                            "c3-data-note",
+                            "Limitations: " +
+                                recommendation.limitations.join(" ")
+                        );
+                    }
 
                     var source = recommendation.source;
                     if (source && source.url && source.citation) {

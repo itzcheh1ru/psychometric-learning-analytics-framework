@@ -4,8 +4,10 @@
 
 This is the research framework and interpretation boundary for the verified
 six-week Component 3 diary dataset. The explainable descriptive pattern
-analysis is implemented separately from the exploratory ML experiment.
-Recommendations and student-facing pattern exposure are not implemented.
+analysis and recommendation engine are separate from the exploratory ML
+experiment. A submitted-record student analysis service now combines them;
+the existing page renders its summary in current components without an
+HTML/CSS redesign.
 
 The verified canonical data contains 605 student-week observations from 101
 participants. One participant is missing Week 2; 100 participants have all six
@@ -306,9 +308,8 @@ The evidence-level labels (“Insufficient”, “Limited”, “Moderate”, an
 change magnitude under the empirical fence, and corroboration. They are not
 probabilities. The K-Means assignments remain “Exploratory ML Pattern
 Discovery” and are never substituted for the individual longitudinal states.
-Neither analytical output nor newly implemented longitudinal recommendations
-are exposed to students. No participant-level recommendations have been
-generated from the REAL dataset.
+No participant-level recommendations have been generated from the REAL
+dataset.
 
 ## K. Longitudinal recommendation engine (research stage)
 
@@ -317,8 +318,12 @@ participant-level profile from `participant_pattern_evolution`. It reads only
 the profile's observed weekly values, derived summaries, week-aligned changes,
 and descriptive pattern states. It does not read participant references,
 demographics, raw prompt content, or exploratory ML cluster assignments. The
-existing submitted-record recommendation API is unchanged; this new service
-is not wired to a route or student UI.
+existing student analysis route now calls this engine only with the
+longitudinal profile generated from that request's submitted records. The
+engine does not access the REAL research dataset or exploratory ML
+assignments. The server-side prototype does not have authenticated student
+sessions, so it cannot independently verify that browser-submitted records
+belong to the caller.
 
 The engine applies seven deterministic, inspectable rules:
 
@@ -358,5 +363,50 @@ No aggregate feedback report or instructor endpoint is implemented. If
 aggregate feedback is later approved, `privacy_protect_feedback_group_counts`
 withholds the entire aggregate when any non-empty group has fewer than five
 distinct participants; the helper does not aggregate feedback events itself.
-Neither the recommendations nor individual feedback are exposed to students
-or instructors at this stage.
+Recommendation feedback is not connected to the student analysis endpoint.
+
+## L. Submitted-record student analysis service
+
+The existing `POST /api/component3/student/analyze` route reuses the
+student-scoped analysis service. It accepts a `records` array only, rejects
+additional profile-lookup fields, and validates that submitted records belong
+to exactly one participant with no duplicate study weeks. The service uses
+only those submitted records; it does not query cohort or canonical research
+data, persist the request, or use it for model training.
+
+The response includes:
+
+- **Data coverage:** observed and missing weeks, observation count,
+  completeness, missing item counts, and zero-study weeks.
+- **Study summary:** observed weekly timeline and eligible first/latest
+  values, endpoint changes, descriptive numeric trends, category counts,
+  and explicit reasons when a numeric trend is not calculated.
+- **Observed pattern and explanation:** current and overall descriptive
+  pattern, transitions where supported, evidence level, indicators, observed
+  values, and weeks used.
+- **Recommendations:** zero to three optional outputs from the deterministic
+  recommendation engine. Each output contains its action, rationale,
+  indicators, supporting weeks, evidence level, and limitations. If no rule
+  has enough evidence, the response asks for more observations rather than
+  inserting a generic recommendation.
+- **Limitations:** missingness, insufficient evidence, self-report and
+  observational boundaries, and the lack of a validated educational outcome.
+
+Missing calendar weeks remain explicit timeline slots with no values, and no
+changes bridge across a gap. Missing item responses remain missing. Shares
+are undefined for zero-total-study weeks. Follow-up prompting retains its
+Week 1 frequency versus Weeks 2–6 agreement distinction. Since a single
+student's request cannot provide the 20 reference pairs required by the
+existing cohort-relative substantial-change fence, threshold-dependent
+pattern states and recommendations may be unavailable.
+
+The response omits participant codes and direct identifiers, raw prompt
+content, cohort records, and individual ML cluster assignments. The existing
+registered-model next-week prediction remains a separate legacy response
+field when available; it does not contribute to the longitudinal pattern or
+recommendation. No model is retrained. The current browser workflow filters
+records by its selected participant before submission, but the application
+has no server-authenticated session or identity-to-record authorization
+mechanism. The endpoint therefore limits analysis to the submitted
+single-participant records but cannot prove ownership; this is a prototype
+privacy limitation, not an authorization guarantee.
