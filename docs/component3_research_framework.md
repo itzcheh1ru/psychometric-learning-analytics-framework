@@ -306,5 +306,57 @@ The evidence-level labels (“Insufficient”, “Limited”, “Moderate”, an
 change magnitude under the empirical fence, and corroboration. They are not
 probabilities. The K-Means assignments remain “Exploratory ML Pattern
 Discovery” and are never substituted for the individual longitudinal states.
-Neither analytical output is exposed to students; recommendations are not
-generated.
+Neither analytical output nor newly implemented longitudinal recommendations
+are exposed to students. No participant-level recommendations have been
+generated from the REAL dataset.
+
+## K. Longitudinal recommendation engine (research stage)
+
+The separate `generate_longitudinal_recommendations` service consumes one
+participant-level profile from `participant_pattern_evolution`. It reads only
+the profile's observed weekly values, derived summaries, week-aligned changes,
+and descriptive pattern states. It does not read participant references,
+demographics, raw prompt content, or exploratory ML cluster assignments. The
+existing submitted-record recommendation API is unchanged; this new service
+is not wired to a route or student UI.
+
+The engine applies seven deterministic, inspectable rules:
+
+| Rule | Evidence required |
+|---|---|
+| Increasing AI-assisted study | Latest state is “AI-Assisted Study Increasing”; AI share consistently increases and independent share consistently decreases, with at least four valid observations and at least two exact adjacent-week changes in each. AI Study Hours or Prompt Frequency must also show a consistent increase over at least four valid observations. The share complement limitation is shown. |
+| Increasing prompt frequency | At least four valid prompt-frequency observations, a consistent positive direction, at least two exact adjacent-week increases, an empirical substantial increase, and a prompt-supported longitudinal state. |
+| Variable total study time | Latest state is “Inconsistent Study Behaviour”, Total Study Hours supports that state, and its observed adjacent-week history has at least two direction reversals with at least four valid observations. |
+| Workload-associated change | Workload increases on an exact adjacent-week pair, alongside either an empirically substantial study/prompt change or a perceived-productivity category change on the same pair. The text explicitly says this is not causal evidence. |
+| Stable balanced study behaviour | Latest state is “Balanced and Consistent” and both study-share indicators have at least four valid observations. “Balanced” is descriptive; no 50% target is used. |
+| Increasing independent study | Latest state is “Independent Study Increasing”; independent hours and share both have consistent positive trends over at least four valid observations. |
+| Changing study behaviour | “Study Behaviour Changing” states include empirical substantial changes across at least two distinct exact adjacent-week intervals and at least Moderate Evidence. |
+
+These are optional, evidence-linked actions, not judgements or diagnoses.
+Every returned item includes the observed indicators and weeks, an
+observation-based explanation, evidence level, rule trigger, ranking
+information, available one-at-a-time next-week goals, and limitations. The
+engine returns no more than three items, ordered by evidence level, measurable
+cross-week consistency, relevance to observed pattern states, and predefined
+action priority. If the profile evidence is below Moderate Evidence or no
+rule's evidence requirements are met, it returns no recommendation and asks
+for additional weekly observations. An incomplete trajectory is never
+completed or imputed; its missing weeks are named and the evidence level is
+capped at Moderate.
+
+The returned goals are optional and are validated against the goal options
+for the selected recommendation. `RecommendationFeedbackStore` persists only
+the recommendation identifier, one of “Helpful”, “Somewhat helpful”, or “Not
+helpful”, an optional offered goal, and a timestamp in a separately supplied
+SQLite database. The store accepts no participant code, research observation,
+cluster, or free-text feedback. Free-text feedback remains disabled because
+no applicable research/ethics approval or collection protocol was found in
+the repository. Feedback is not linked to REAL observations, and no feedback
+has been collected or generated for REAL participants.
+
+No aggregate feedback report or instructor endpoint is implemented. If
+aggregate feedback is later approved, `privacy_protect_feedback_group_counts`
+withholds the entire aggregate when any non-empty group has fewer than five
+distinct participants; the helper does not aggregate feedback events itself.
+Neither the recommendations nor individual feedback are exposed to students
+or instructors at this stage.
