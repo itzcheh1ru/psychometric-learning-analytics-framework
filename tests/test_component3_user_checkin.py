@@ -77,16 +77,16 @@ def test_component_page_exposes_separate_student_checkin_inputs(client):
     assert b"name=\"follow_up_prompt_behaviour\"" in response.data
     assert b"AI Study Share" in response.data
     for section in (
-        b"This week",
-        b"Weekly trend",
-        b"Insight",
-        b"Next-week prediction",
-        b"Prediction factors",
-        b"Suggestions",
+        b"Your six-week timeline",
+        b"Your observed pattern",
+        b"Changes between weeks",
+        b"Choose a next step",
         b"Next check-in",
     ):
         assert section in response.data
-    assert b"Add next week's check-in" in response.data
+    assert b"Add another check-in" in response.data
+    assert b"Cluster 0" not in response.data
+    assert b"Preliminary research prediction" not in response.data
 @pytest.mark.parametrize(
     ("field", "value"),
     [

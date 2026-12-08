@@ -197,5 +197,6 @@ def test_student_page_labels_preliminary_prototype_and_warning(client):
     response = client.get("/component3/")
 
     assert response.status_code == 200
-    assert b"Preliminary research prediction" in response.data
-    assert b"not the final validated model" in response.data
+    assert b"ML exploration" in response.data
+    assert b"Exploratory ML Pattern Discovery is a research-only analysis." in response.data
+    assert b"not used to generate recommendations" in response.data

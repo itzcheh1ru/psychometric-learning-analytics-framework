@@ -652,8 +652,8 @@ def test_component3_page_contains_separate_user_charts_and_save_form(client):
     assert b"Weekly check-in" in data
     assert b"Clear my check-ins" in data
     assert b"Saved in this browser only" in data
-    assert b"Save weekly check-in" in data
-    assert b"Research &amp; instructor information" in data
+    assert b"Save this check-in" in data
+    assert b"Research workspace" in data
     assert b'id="studentWeekProgress"' not in data
     assert b'id="c3-model-status"' in data
     assert b'id="dataCoverageBody"' in data

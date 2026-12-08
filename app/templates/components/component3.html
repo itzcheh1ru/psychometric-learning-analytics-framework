@@ -22,32 +22,41 @@
     <p class="page-heading__desc">Understand how your AI-assisted and independent study habits change over time.</p>
 </div>
 
-<nav class="c3-page-nav" aria-label="Study patterns page sections">
-    <a href="#studentSnapshot">This week</a>
+<nav class="c3-page-nav c3-student-nav" aria-label="Study patterns page sections">
+    <a href="#studentDashboard">My journey</a>
+    <a href="#studentPattern">Pattern &amp; evidence</a>
+    <a href="#recommendationsHeading">Next steps</a>
     <a href="#studentCheckin">Weekly check-in</a>
-    <a href="#studentDashboard" data-open-student-dashboard>My study pattern</a>
-    <a href="#researchPanel" data-open-research-panel>Research &amp; instructor</a>
+    <a href="#researchPanel" data-open-research-panel>Research workspace</a>
 </nav>
 
 <section class="content-section c3-student-snapshot" id="studentSnapshot" aria-labelledby="currentPatternHeading">
     <div class="content-section__header c3-snapshot-heading">
         <div>
-            <p class="c3-data-scope c3-data-scope--user">THIS WEEK</p>
-            <h2 class="section-heading" id="currentPatternHeading">This week's study snapshot</h2>
-            <p class="section-subheading">Based on your latest saved check-in. Your indicators are calculated automatically.</p>
+            <p class="c3-data-scope c3-data-scope--user">YOUR STUDY JOURNEY</p>
+            <h2 class="section-heading" id="currentPatternHeading">Your six-week study journey</h2>
+            <p class="section-subheading">Review your observed check-ins in week order. Missing weeks stay visible and are never filled in.</p>
         </div>
     </div>
     <div id="userCurrentPattern" class="c3-snapshot-metrics" role="status" aria-live="polite">
-        <p class="c3-user-data__empty">Your latest study week will appear here after you complete a check-in.</p>
+        <p class="c3-user-data__empty">Your saved check-ins and six-week analysis will appear here.</p>
     </div>
     <div class="c3-snapshot-actions">
-        <a class="btn btn--primary" href="#studentCheckin">Complete this week's check-in</a>
-        <a class="btn btn--outline" href="#studentDashboard" data-open-student-dashboard>View my study pattern</a>
+        <a class="btn btn--primary" href="#studentCheckin">Add a weekly check-in</a>
+        <a class="btn btn--outline" href="#studentPattern">See pattern evidence</a>
     </div>
 </section>
 
 <details class="c3-research-panel" id="researchPanel">
-    <summary>Research &amp; instructor information</summary>
+    <summary>Research workspace <span>Separate research and privacy-protected cohort views</span></summary>
+
+<nav class="c3-research-nav" aria-label="Research workspace sections">
+    <a href="#researchSummary">Research overview</a>
+    <a href="#coreTrendsHeading">Pattern analysis</a>
+    <a href="#mlExploration">ML exploration</a>
+    <a href="#instructorDashboard">Cohort trends</a>
+    <a href="#dataQualityHeading">Data quality</a>
+</nav>
 
 <!-- ================================================================
      B. Weekly Data Refresh
@@ -93,22 +102,15 @@
             </div>
         </dl>
     </section>
-    <section class="c3-preliminary-model c3-research-preliminary" aria-labelledby="preliminaryModelHeading">
-        <p class="c3-data-scope c3-data-scope--research">PRELIMINARY MODEL DEVELOPMENT</p>
-        <h3 id="preliminaryModelHeading" class="c3-student-section__title">Exploratory model status</h3>
+    <section class="c3-preliminary-model c3-research-preliminary" id="mlExploration" aria-labelledby="preliminaryModelHeading">
+        <p class="c3-data-scope c3-data-scope--research">RESEARCH-ONLY MACHINE LEARNING</p>
+        <h3 id="preliminaryModelHeading" class="c3-student-section__title">ML exploration</h3>
         <p class="c3-preliminary-model__warning">
-            The preliminary experiment is separate and is not the final validated model. No prediction is shown unless a candidate meets the experiment criteria.
+            Exploratory ML Pattern Discovery is a research-only analysis. Its results are separate from the explainable student analysis, are not used to generate recommendations, and are not linked to student profiles here.
         </p>
         <p id="preliminaryModelStatus" class="c3-chart-status" role="status" aria-live="polite">
             Checking preliminary experiment status...
         </p>
-        <div id="preliminaryModelPrediction" class="c3-user-analysis__prediction" role="status" aria-live="polite">
-            <strong>Preliminary research prediction</strong>
-            <p>A prediction is unavailable unless a preliminary model is selected by evaluation.</p>
-        </div>
-        <div id="preliminaryModelFactors" class="c3-student-factor-list" aria-live="polite">
-            <p>Exploratory feature importance is unavailable unless a preliminary model is selected.</p>
-        </div>
     </section>
 </section>
 
@@ -362,12 +364,12 @@
 <section class="content-section c3-student-checkin" id="studentCheckin" aria-labelledby="formHeading3">
     <div class="content-section__header">
         <p class="c3-data-scope c3-data-scope--user">YOUR WEEKLY CHECK-IN</p>
-        <h2 class="section-heading" id="formHeading3">A quick check-in</h2>
-        <p class="section-subheading">Share what you can; optional questions can be left blank. Required fields are marked with an asterisk.</p>
+        <h2 class="section-heading" id="formHeading3">Check in on one study week</h2>
+        <p class="section-subheading">Move through five short steps. Your entries stay in this browser; optional questions can be left blank.</p>
     </div>
 
     <div class="proto-notice" role="note">
-        Saved in this browser only, separate from research data. Use a private code—never your name, ID, or email.
+        Saved in this browser only and separate from research data. Use a private code, never your name, student ID, or email. This prototype cannot verify who owns a code.
     </div>
 
     <form
@@ -376,8 +378,16 @@
         novalidate
         aria-label="Personal weekly study check-in"
     >
-        <fieldset class="form-fieldset c3-form-step">
-            <legend class="form-fieldset__legend"><span>Check-in details</span></legend>
+        <ol class="c3-checkin-progress" aria-label="Check-in progress">
+            <li data-checkin-progress="1" aria-current="step"><span>1</span><span>Week</span></li>
+            <li data-checkin-progress="2"><span>2</span><span>Study time</span></li>
+            <li data-checkin-progress="3"><span>3</span><span>Context</span></li>
+            <li data-checkin-progress="4"><span>4</span><span>GenAI</span></li>
+            <li data-checkin-progress="5"><span>5</span><span>Review</span></li>
+        </ol>
+
+        <fieldset class="form-fieldset c3-form-step" data-checkin-step="1">
+            <legend class="form-fieldset__legend"><span>Step 1</span> Your week</legend>
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="participant_reference">
@@ -419,9 +429,13 @@
                 </div>
             </div>
         </fieldset>
+        <div class="c3-checkin-step-actions" data-checkin-actions="1">
+            <span></span>
+            <button type="button" class="btn btn--primary" data-checkin-next>Continue to study time</button>
+        </div>
 
-        <fieldset class="form-fieldset c3-form-step">
-            <legend class="form-fieldset__legend"><span>Step 1</span> Your study time</legend>
+        <fieldset class="form-fieldset c3-form-step" data-checkin-step="2" hidden>
+            <legend class="form-fieldset__legend"><span>Step 2</span> Your study time</legend>
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="ai_study_hours">
@@ -465,9 +479,13 @@
                 </div>
             </div>
         </fieldset>
+        <div class="c3-checkin-step-actions" data-checkin-actions="2" hidden>
+            <button type="button" class="btn btn--outline" data-checkin-prev>Back</button>
+            <button type="button" class="btn btn--primary" data-checkin-next>Continue to context</button>
+        </div>
 
-        <fieldset class="form-fieldset c3-form-step">
-            <legend class="form-fieldset__legend"><span>Step 2</span> Your study context</legend>
+        <fieldset class="form-fieldset c3-form-step" data-checkin-step="3" hidden>
+            <legend class="form-fieldset__legend"><span>Step 3</span> Your study context</legend>
             <div class="form-group">
                 <label class="form-label" for="learning_activity">
                     Main learning activity <span class="form-label__required" aria-hidden="true">*</span>
@@ -513,9 +531,13 @@
                 <p class="form-help" id="study_methods_help">Optional. Select all that apply; use Ctrl (Windows) or Command (Mac) for multiple choices.</p>
             </div>
         </fieldset>
+        <div class="c3-checkin-step-actions" data-checkin-actions="3" hidden>
+            <button type="button" class="btn btn--outline" data-checkin-prev>Back</button>
+            <button type="button" class="btn btn--primary" data-checkin-next>Continue to GenAI use</button>
+        </div>
 
-        <fieldset class="form-fieldset c3-form-step">
-            <legend class="form-fieldset__legend"><span>Step 3</span> Your GenAI use</legend>
+        <fieldset class="form-fieldset c3-form-step" data-checkin-step="4" hidden>
+            <legend class="form-fieldset__legend"><span>Step 4</span> Your GenAI use</legend>
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label" for="prompt_count">
@@ -611,9 +633,13 @@
                 <p class="form-help" id="other_prompt_purposes_help">Optional. Select all that apply; use Ctrl (Windows) or Command (Mac) for multiple choices.</p>
             </div>
         </fieldset>
+        <div class="c3-checkin-step-actions" data-checkin-actions="4" hidden>
+            <button type="button" class="btn btn--outline" data-checkin-prev>Back</button>
+            <button type="button" class="btn btn--primary" data-checkin-next>Continue to review</button>
+        </div>
 
-        <fieldset class="form-fieldset c3-form-step">
-            <legend class="form-fieldset__legend"><span>Step 4</span> Your reflection</legend>
+        <fieldset class="form-fieldset c3-form-step" data-checkin-step="5" hidden>
+            <legend class="form-fieldset__legend"><span>Step 5</span> Your reflection</legend>
             <div class="form-group">
                 <label class="form-label" for="perceived_productivity">How productive did your study feel?</label>
                 <select id="perceived_productivity" name="perceived_productivity" class="form-select">
@@ -623,16 +649,17 @@
                     {% endfor %}
                 </select>
             </div>
+            <section class="c3-checkin-review" aria-labelledby="checkinReviewHeading">
+                <h3 id="checkinReviewHeading">Review before saving</h3>
+                <p>Check that the week and study-time values are right. Optional answers can stay blank.</p>
+                <dl id="checkinReviewSummary"></dl>
+            </section>
+            <div class="c3-checkin-step-actions">
+                <button type="button" class="btn btn--outline" data-checkin-prev>Back</button>
+                <button type="button" class="btn btn--outline" id="resetWeeklyBtn">Start over</button>
+                <button type="submit" class="btn btn--primary" id="validateWeeklyBtn">Save this check-in</button>
+            </div>
         </fieldset>
-
-        <div class="form-actions">
-            <button type="submit" class="btn btn--primary" id="validateWeeklyBtn">
-                Save weekly check-in
-            </button>
-            <button type="button" class="btn btn--outline" id="resetWeeklyBtn">
-                Clear form
-            </button>
-        </div>
 
     </form>
 </section>
@@ -664,7 +691,7 @@
                 <tbody id="weeklyRecordSummaryBody"></tbody>
             </table>
         </div>
-        <a class="btn btn--outline c3-view-pattern-link" href="#studentDashboard" data-open-student-dashboard>
+        <a class="btn btn--outline c3-view-pattern-link" href="#studentDashboard">
             View my study pattern
         </a>
     </div>
@@ -679,12 +706,13 @@
     </div>
 </section>
 
-<details class="c3-user-data" id="studentDashboard">
-    <summary class="c3-student-dashboard__summary">
-        <span class="c3-data-scope c3-data-scope--user">USER DATA ONLY · YOUR SAVED WEEKS</span>
-        <strong id="userDataHeading3">My study pattern</strong>
-        <span>Review your personal trends, insight, and practical suggestions.</span>
-    </summary>
+<section class="c3-user-data" id="studentDashboard" aria-labelledby="userDataHeading3">
+    <div class="c3-user-data__header">
+        <p class="c3-data-scope c3-data-scope--user">YOUR CHECK-INS · DESCRIPTIVE, NOT DIAGNOSTIC</p>
+        <h2 id="userDataHeading3">My study pattern</h2>
+        <span class="c3-data-scope c3-data-scope--user">USER DATA ONLY</span>
+        <p>Follow the journey from observed weeks to evidence, then choose an optional next step.</p>
+    </div>
     <div class="c3-user-data__content">
         <div class="c3-user-data__toolbar">
             <p id="userDataStatus" class="c3-chart-status" role="status" aria-live="polite">
@@ -694,48 +722,66 @@
                 Clear my check-ins
             </button>
         </div>
-        <div id="userParticipantTabs" class="c3-user-data__tabs" role="tablist" aria-label="User check-in codes" hidden></div>
+        <div class="c3-user-profile-load">
+            <label for="studentProfileCode">Private code used for your check-ins</label>
+            <div class="c3-user-profile-load__controls">
+                <input
+                    type="text"
+                    id="studentProfileCode"
+                    class="form-input"
+                    maxlength="20"
+                    autocomplete="off"
+                    aria-describedby="studentProfileCodeHelp"
+                />
+                <button type="button" class="btn btn--outline" id="loadSavedProfileButton">View saved analysis</button>
+            </div>
+            <p id="studentProfileCodeHelp" class="c3-data-note">Only saved records matching the code you enter are sent for analysis. This local code is not authentication.</p>
+        </div>
 
-        <section class="c3-student-section" aria-labelledby="keyInsightHeading">
-            <h3 id="keyInsightHeading" class="c3-student-section__title">Your key insight</h3>
+        <section class="c3-student-section c3-student-timeline" aria-labelledby="studentTimelineHeading">
+            <h3 id="studentTimelineHeading" class="c3-student-section__title">1. Your six-week timeline</h3>
+            <p class="c3-student-section__intro">Select a week to review what was recorded. An unobserved week remains empty; the overall pattern uses all available observations.</p>
+            <div id="userParticipantCharts" class="c3-user-data__charts" aria-live="polite">
+                <p class="c3-user-data__empty">Save a check-in to see your personal study timeline.</p>
+            </div>
+            <div id="studentChangeSummary" class="c3-student-change-summary">
+                <p class="c3-user-data__empty">Week-to-week summaries will appear when analysis is available.</p>
+            </div>
+        </section>
+
+        <section class="c3-student-section c3-student-pattern" id="studentPattern" aria-labelledby="keyInsightHeading">
+            <h3 id="keyInsightHeading" class="c3-student-section__title">2. Your observed pattern</h3>
             <div id="userKeyInsight" class="c3-student-insight" role="status" aria-live="polite">
-                <p>Insights appear when your check-ins provide enough comparable information.</p>
+                <p>Your observed pattern and its evidence will appear when enough comparable information is available.</p>
             </div>
-        </section>
-
-        <section class="c3-student-section" aria-labelledby="recommendationsHeading">
-            <h3 id="recommendationsHeading" class="c3-student-section__title">Suggestions for next time</h3>
-            <p class="c3-student-section__intro">Suggestions are practical options based on the patterns in your check-ins.</p>
-            <div id="userRecommendations" class="c3-student-recommendations">
-                <p>Suggestions appear when your check-ins provide enough evidence.</p>
-            </div>
-        </section>
-
-        <section class="c3-student-section" aria-labelledby="modelPredictionHeading">
-            <h3 id="modelPredictionHeading" class="c3-student-section__title">Next-week prediction status</h3>
-            <div id="userModelPrediction" class="c3-user-analysis__prediction" role="status" aria-live="polite">
-                <strong>Predictive modelling is still being evaluated.</strong>
-                <p>Current research results do not yet support showing an ML prediction.</p>
-                <p>More longitudinal observations will be used for final evaluation.</p>
-            </div>
-            <div class="c3-student-factors">
-                <h4 id="modelFactorsHeading">Prediction factors</h4>
-                <div id="userModelFactors" class="c3-student-factor-list">
-                    <p>Factors will appear only when a validated model supports a prediction.</p>
+            <section class="c3-pattern-transitions" aria-labelledby="patternTransitionsHeading">
+                <h4 id="patternTransitionsHeading">Changes between weeks</h4>
+                <div id="studentPatternTransitions" aria-live="polite">
+                    <p class="c3-user-data__empty">Pattern changes will appear when supported by consecutive observed weeks.</p>
                 </div>
-            </div>
+            </section>
         </section>
 
-        <section class="c3-student-section" aria-labelledby="weeklyTrendHeading">
-            <h3 id="weeklyTrendHeading" class="c3-student-section__title">Weekly trend and progress</h3>
-            <div id="userParticipantCharts" class="c3-user-data__charts" role="tabpanel" aria-live="polite">
-                <p class="c3-user-data__empty">Save a check-in to see your personal study trends.</p>
+        <section class="c3-student-section" id="studentRecommendations" aria-labelledby="recommendationsHeading">
+            <h3 id="recommendationsHeading" class="c3-student-section__title">3. Choose a next step</h3>
+            <p class="c3-student-section__intro">Suggestions are optional, evidence-linked ideas—not diagnoses or guarantees. Exploratory ML groupings do not determine these suggestions.</p>
+            <div id="userRecommendations" class="c3-student-recommendations">
+                <p>Suggestions appear only when your check-ins provide enough evidence.</p>
+            </div>
+            <div id="studentGoal" class="c3-student-goal" hidden>
+                <h4>Optional focus for your next week</h4>
+                <p>Choose one focus from the evidence-linked options above, or leave this blank.</p>
+                <label for="studentGoalSelect">My next-week focus</label>
+                <select id="studentGoalSelect" class="form-select">
+                    <option value="">No focus selected</option>
+                </select>
+                <p id="studentGoalStatus" class="c3-data-note" role="status" aria-live="polite"></p>
             </div>
         </section>
 
         <details class="c3-supporting-details" aria-labelledby="recommendationTrackingHeading">
             <summary id="recommendationTrackingHeading">My feedback and changes over time</summary>
-            <p class="c3-data-note">Your feedback is saved in this browser. Changes are descriptive and not causal; they do not prove that a suggestion caused an outcome. Model performance is shown separately.</p>
+            <p class="c3-data-note">Your feedback is saved in this browser. Changes are descriptive and not causal; they do not prove that a suggestion caused an outcome. Model performance is shown separately in the research workspace. Exploratory ML is not part of student recommendations.</p>
             <h4>Recommendation usefulness</h4>
             <div id="recommendationUsefulnessSummary" class="c3-user-analysis__grid" aria-live="polite">
                 <p class="c3-user-data__empty">Your feedback summary will appear when you rate a suggestion.</p>
@@ -746,18 +792,32 @@
             </div>
         </details>
 
+        <section class="c3-student-section c3-student-limitations" aria-labelledby="studentLimitationsHeading">
+            <h3 id="studentLimitationsHeading" class="c3-student-section__title">What this analysis can and cannot tell you</h3>
+            <div id="studentLimitationsContent">
+                <p class="c3-user-data__empty">Limitations will be shown alongside your analysis.</p>
+            </div>
+        </section>
+
         <section class="c3-student-next-step" aria-labelledby="nextCheckinHeading">
             <div>
                 <p class="c3-data-scope c3-data-scope--user">KEEP GOING</p>
                 <h3 id="nextCheckinHeading">Next check-in</h3>
-                <p>Your next check-in will help build a clearer picture of your study pattern.</p>
+                <p>A later check-in can add another observation; it will not fill a missing week.</p>
             </div>
             <button type="button" class="btn btn--primary" id="nextWeekCheckinButton">
-                Add next week's check-in
+                Add another check-in
             </button>
         </section>
+
+        <details class="c3-supporting-details c3-about-analysis" id="aboutStudyPatterns">
+            <summary>About these patterns and your data</summary>
+            <p>Patterns describe reported study behaviour over the weeks you entered. They do not measure learning quality, diagnose you, or show that one behaviour caused another.</p>
+            <p>Study shares and summaries are generated by the analysis service from the available weekly records. Missing weeks and unanswered items are not treated as zero.</p>
+            <p>This browser-only prototype groups saved check-ins by the private code you provide. It has no authenticated student session and cannot independently verify code ownership.</p>
+        </details>
     </div>
-</details>
+</section>
 
 
 {% endblock %}
