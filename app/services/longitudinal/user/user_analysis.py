@@ -25,9 +25,15 @@ def analyze_user_records(records: Iterable[dict]) -> dict:
         validated_records.append(result.sanitized)
 
     if not validated_records:
-        raise UserRecordValidationError(
-            "At least one validated weekly record is required."
-        )
+        return {
+            "weekly": [],
+            "key_insights": [],
+            "key_insight": None,
+            "insight_evidence": None,
+            "latest": None,
+            "data_scope": "user_data",
+            "research_training_data": False,
+        }
 
     participant_references = {
         record["participant_reference"] for record in validated_records

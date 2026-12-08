@@ -112,6 +112,37 @@ def test_single_week_returns_insufficient_evidence_without_recommendation():
     assert result["additional_information_that_would_help"]
 
 
+@pytest.mark.parametrize("week_count", range(7))
+def test_endpoint_handles_zero_through_six_observed_weeks_without_invention(
+    client,
+    week_count,
+):
+    records = [weekly_record(week) for week in range(1, week_count + 1)]
+
+    response = client.post(
+        "/api/component3/student/analyze",
+        json={"records": records},
+    )
+
+    assert response.status_code == 200
+    result = response.get_json()["student_analysis"]
+    assert result["data_coverage"]["number_of_observations"] == week_count
+    assert result["data_coverage"]["available_weeks"] == [
+        f"Week {week:02d}" for week in range(1, week_count + 1)
+    ]
+    assert result["data_coverage"]["missing_weeks"] == [
+        f"Week {week:02d}" for week in range(week_count + 1, 7)
+    ]
+    assert [week["observed"] for week in result["timeline"]] == [
+        week <= week_count for week in range(1, 7)
+    ]
+    if week_count < 2:
+        assert result["observed_pattern"]["current_pattern"] == (
+            "Insufficient Evidence"
+        )
+        assert result["recommendations"] == []
+
+
 def test_optional_missing_responses_are_not_replaced():
     record = weekly_record(1)
     for field in (
@@ -308,3 +339,61 @@ def test_endpoint_returns_student_analysis_and_rejects_profile_lookup_fields(
     )
     assert lookup_response.status_code == 400
     assert "lookups are not supported" in lookup_response.get_json()["message"]
+
+
+def test_two_week_browser_payload_with_multi_select_study_methods_returns_200(
+    client,
+):
+    records = [
+        {
+            "participant_reference": "synthetic-multi-meth",
+            "study_week": f"Week {week}",
+            "ai_study_hours": ai_hours,
+            "independent_study_hours": independent_hours,
+            "ai_sessions": 3,
+            "learning_activity": "Assignment work",
+            "workload_pressure": "Moderate",
+            "study_methods": [
+                "Practice problems/past papers",
+                "Reading textbooks/notes",
+            ],
+            "prompt_count": prompt_count,
+            "prompt_purpose": "Assignment support",
+            "prompt_detail": 4,
+            "follow_up_prompt_behaviour": follow_up,
+        }
+        for week, ai_hours, independent_hours, prompt_count, follow_up in (
+            (1, 2.5, 5, 8, "Sometimes"),
+            (2, 4, 4, 11, "Often"),
+        )
+    ]
+
+    response = client.post(
+        "/api/component3/student/analyze",
+        json={"records": records},
+    )
+
+    assert response.status_code == 200
+    result = response.get_json()["student_analysis"]
+    assert result["data_coverage"]["available_weeks"] == [
+        "Week 01",
+        "Week 02",
+    ]
+    assert result["data_coverage"]["number_of_observations"] == 2
+    assert result["data_coverage"]["trajectory_complete"] is False
+    assert result["observed_pattern"]["current_pattern"] == (
+        "Insufficient Evidence"
+    )
+    assert result["recommendations"] == []
+    assert [week["observed"] for week in result["timeline"]] == [
+        True,
+        True,
+        False,
+        False,
+        False,
+        False,
+    ]
+    assert result["timeline"][0]["values"]["study_methods"] == [
+        "Practice problems/past papers",
+        "Reading textbooks/notes",
+    ]

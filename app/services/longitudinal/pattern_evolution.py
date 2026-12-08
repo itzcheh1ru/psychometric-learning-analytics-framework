@@ -74,6 +74,24 @@ def _week_number(value) -> int | None:
     return int(week) if 1 <= int(week) <= 6 else None
 
 
+def _is_missing(value) -> bool:
+    if value is None:
+        return True
+    missing = pd.isna(value)
+    return bool(missing) if isinstance(missing, (bool, np.bool_)) else False
+
+
+def _category_values(value) -> set[str]:
+    if _is_missing(value):
+        return set()
+    values = value if isinstance(value, (list, tuple, set)) else str(value).split(";")
+    return {
+        str(item).strip()
+        for item in values
+        if str(item).strip() and str(item).strip() != "-"
+    }
+
+
 def _number(value) -> float | None:
     if value is None or pd.isna(value):
         return None
@@ -255,30 +273,27 @@ def _weekly_change_rows(weekly: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             for field in CATEGORICAL_FIELDS:
                 old = previous.get(field)
                 new = current.get(field)
-                if pd.isna(old) or pd.isna(new) or str(old) == str(new):
+                if _is_missing(old) or _is_missing(new):
+                    continue
+                if field in {"study_methods", "other_prompt_purposes"}:
+                    old_categories = _category_values(old)
+                    new_categories = _category_values(new)
+                    if old_categories == new_categories:
+                        continue
+                elif str(old) == str(new):
                     continue
                 if field == "follow_up_prompt_behaviour":
                     old_measure = previous.get("follow_up_prompt_measure")
                     new_measure = current.get("follow_up_prompt_measure")
                     if (
-                        pd.isna(old_measure)
-                        or pd.isna(new_measure)
+                        _is_missing(old_measure)
+                        or _is_missing(new_measure)
                         or str(old_measure) != str(new_measure)
                     ):
                         continue
                 added_categories = []
                 removed_categories = []
                 if field in {"study_methods", "other_prompt_purposes"}:
-                    old_categories = {
-                        item.strip()
-                        for item in str(old).split(";")
-                        if item.strip() and item.strip() != "-"
-                    }
-                    new_categories = {
-                        item.strip()
-                        for item in str(new).split(";")
-                        if item.strip() and item.strip() != "-"
-                    }
                     added_categories = sorted(new_categories - old_categories)
                     removed_categories = sorted(old_categories - new_categories)
                 result_rows.append(
@@ -1423,7 +1438,7 @@ def _make_evolution_outputs(
                             "values": {
                                 field: (
                                     None
-                                    if pd.isna(week_lookup[week].get(field))
+                                    if _is_missing(week_lookup[week].get(field))
                                     else week_lookup[week].get(field)
                                 )
                                 for field in (

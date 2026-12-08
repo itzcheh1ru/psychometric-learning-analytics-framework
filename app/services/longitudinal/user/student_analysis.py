@@ -298,6 +298,88 @@ def _recommendations(
     }
 
 
+def _empty_student_analysis() -> dict[str, Any]:
+    missing_weeks = [f"Week {week:02d}" for week in range(1, 7)]
+    return {
+        "status": "available",
+        "data_scope": "submitted_student_records",
+        "persistence": False,
+        "research_training_data": False,
+        "ml_clusters_used": False,
+        "data_coverage": {
+            "available_weeks": [],
+            "number_of_observations": 0,
+            "trajectory_complete": False,
+            "missing_weeks": missing_weeks,
+            "missing_values_by_indicator": {},
+            "zero_study_weeks": [],
+        },
+        "study_summary": {
+            "ai_assisted_study": None,
+            "ai_assisted_study_hours": None,
+            "independent_study": None,
+            "independent_study_hours": None,
+            "total_study_time": None,
+            "prompt_behaviour": None,
+            "workload": None,
+            "productivity": None,
+            "learning_activity": None,
+            "study_methods": None,
+        },
+        "observed_pattern": {
+            "current_pattern": "Insufficient Evidence",
+            "current_pattern_week": None,
+            "overall_six_week_pattern": "Insufficient Evidence",
+            "transitions": [],
+            "evidence_level": "Insufficient Evidence",
+        },
+        "why_this_pattern": {
+            "pattern": "Insufficient Evidence",
+            "explanation": (
+                "No weekly observations were provided, so a study pattern "
+                "cannot be inferred."
+            ),
+            "evidence_level": "Insufficient Evidence",
+            "weeks_used": [],
+            "supporting_indicators": [],
+            "observed_series": [],
+            "changes": [],
+            "limitations": [
+                "No observed weekly values are available to support an "
+                "interpretation."
+            ],
+        },
+        "timeline": [
+            {
+                "study_week": week,
+                "week_label": f"Week {week:02d}",
+                "observed": False,
+                "pattern_state": "Insufficient Evidence",
+                "values": None,
+            }
+            for week in range(1, 7)
+        ],
+        "recommendation_status": "insufficient_evidence",
+        "recommendation_message": (
+            "A personalised recommendation is not available until weekly "
+            "observations are provided."
+        ),
+        "additional_information_that_would_help": (
+            "Add an observed weekly check-in. Missing weeks are not "
+            "reconstructed."
+        ),
+        "recommendations": [],
+        "limitations": [
+            "No weekly observations were provided; no pattern or "
+            "recommendation can be supported.",
+            "Missing weeks remain unobserved and are not imputed: "
+            + ", ".join(missing_weeks)
+            + ".",
+            "Only records explicitly submitted for this request are analyzed.",
+        ],
+    }
+
+
 def analyze_student_longitudinal_records(
     records: list[dict[str, Any]],
 ) -> dict[str, Any]:
@@ -311,11 +393,9 @@ def analyze_student_longitudinal_records(
         raise UserRecordValidationError(
             "Student analysis requires a list of weekly records."
         )
-    analyze_user_records(records)
     if not records:
-        raise UserRecordValidationError(
-            "At least one validated weekly record is required."
-        )
+        return _empty_student_analysis()
+    analyze_user_records(records)
 
     sanitized_records = []
     for index, record in enumerate(records):
