@@ -13,14 +13,23 @@ from app.services.longitudinal.recommendations.longitudinal_recommendation_engin
     GOAL_LIBRARY,
     LONGITUDINAL_RECOMMENDATION_RULES,
 )
+from app.services.longitudinal.recommendations.student_recommendation_engine import (
+    RECOMMENDATION_KNOWLEDGE_BASE,
+)
 
 MIN_GROUP_SIZE = 5
 ALLOWED_HELPFULNESS = frozenset(
     {"Helpful", "Somewhat helpful", "Not helpful"}
 )
 ALLOWED_RECOMMENDATION_IDS = frozenset(
-    rule.recommendation_id
-    for rule in LONGITUDINAL_RECOMMENDATION_RULES
+    {
+        rule.recommendation_id
+        for rule in LONGITUDINAL_RECOMMENDATION_RULES
+    }
+    | {
+        recommendation.recommendation_id
+        for recommendation in RECOMMENDATION_KNOWLEDGE_BASE
+    }
 )
 
 

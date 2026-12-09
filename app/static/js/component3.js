@@ -357,8 +357,20 @@
                     applicable_user_pattern:
                         recommendation.applicable_user_pattern
                 },
+                first_suggested_week:
+                    recommendation.first_suggested_week || shownWeek,
+                last_suggested_week:
+                    recommendation.last_suggested_week || shownWeek,
+                remains_relevant:
+                    recommendation.remains_relevant !== false,
+                recommendation_status:
+                    recommendation.recommendation_status ||
+                    "currently_relevant",
+                supporting_behaviour_changed:
+                    recommendation.supporting_behaviour_changed === true,
                 helpfulness_rating: null,
                 optional_feedback: "",
+                action_status: null,
                 follow_up: null
             });
         });
@@ -573,7 +585,12 @@
     }
 
 
-    function saveRecommendationFeedback(trackingId, rating, feedback) {
+    function saveRecommendationFeedback(
+        trackingId,
+        rating,
+        feedback,
+        actionStatus
+    ) {
         if (
             rating !== null &&
             (!Number.isInteger(rating) || rating < 1 || rating > 5)
@@ -582,6 +599,12 @@
         }
         if (typeof feedback !== "string" || feedback.length > 500) {
             throw new Error("Feedback must be text no longer than 500 characters.");
+        }
+        if (
+            actionStatus !== null &&
+            ["Tried it", "Not yet", "Not relevant"].indexOf(actionStatus) === -1
+        ) {
+            throw new Error("Choose an offered recommendation status.");
         }
         var tracking = readRecommendationTracking();
         var event = tracking.find(function (item) {
@@ -592,6 +615,7 @@
         }
         event.helpfulness_rating = rating;
         event.optional_feedback = feedback;
+        event.action_status = actionStatus;
         writeRecommendationTracking(tracking);
         renderRecommendationTrackingSummary(tracking);
     }
@@ -1478,7 +1502,10 @@
                         change.absolute_change !== undefined
                     ) {
                         valueText += " · change " +
-                            String(change.absolute_change) +
+                            formatUserMetric(
+                                change.absolute_change,
+                                ""
+                            ) +
                             (change.unit ? " " + change.unit : "");
                     }
                     if (change.direction) {
@@ -1686,9 +1713,39 @@
 
         if (userCurrentPattern) {
             userCurrentPattern.replaceChildren();
+            var observedPattern = studentAnalysis.observed_pattern || {};
+            var coverage = studentAnalysis.data_coverage || {};
+
+            var patternCard = document.createElement("article");
+            patternCard.className = "c3-snapshot-pattern";
+            appendText(patternCard, "span", "c3-snapshot-pattern__label", "CURRENT OBSERVED PATTERN");
+            appendText(
+                patternCard,
+                "strong",
+                "c3-snapshot-pattern__value",
+                observedPattern.current_pattern || "Insufficient Evidence"
+            );
+
+            var latestWeekLabel = latest.study_week || "Latest observed week";
+            var patternMeta = [
+                latestWeekLabel,
+                (observedPattern.evidence_level ||
+                    "Insufficient Evidence") + " evidence"
+            ].join(" · ");
+            appendText(
+                patternCard,
+                "span",
+                "c3-snapshot-pattern__meta",
+                patternMeta
+            );
+            userCurrentPattern.appendChild(patternCard);
+
+            var snapshotDetails = document.createElement("div");
+            snapshotDetails.className = "c3-snapshot-details";
+
             var primaryMetric = document.createElement("div");
             primaryMetric.className = "c3-snapshot-primary";
-            appendText(primaryMetric, "span", "", "AI Study Share");
+            appendText(primaryMetric, "span", "", "AI-assisted study share");
             appendText(
                 primaryMetric,
                 "strong",
@@ -1718,7 +1775,7 @@
                 comparisonText = "Not available for this check-in";
             }
             appendText(primaryMetric, "span", "c3-snapshot-comparison", comparisonText);
-            userCurrentPattern.appendChild(primaryMetric);
+            snapshotDetails.appendChild(primaryMetric);
 
             var supportingMetrics = document.createElement("dl");
             supportingMetrics.className = "c3-snapshot-support";
@@ -1739,39 +1796,48 @@
                 appendText(metric, "dd", "", item[1]);
                 supportingMetrics.appendChild(metric);
             });
-            userCurrentPattern.appendChild(supportingMetrics);
+            snapshotDetails.appendChild(supportingMetrics);
 
-            var observedPattern = studentAnalysis.observed_pattern || {};
-            appendText(
-                userCurrentPattern,
-                "p",
-                "c3-student-insight__text",
-                "Current observed pattern: " +
-                    (observedPattern.current_pattern || "Insufficient Evidence")
-            );
-            appendText(
-                userCurrentPattern,
-                "small",
-                "c3-data-note",
-                "Overall six-week pattern: " +
-                    (observedPattern.overall_six_week_pattern ||
-                        "Insufficient Evidence") +
-                    ". Evidence level: " +
-                    (observedPattern.evidence_level || "Insufficient Evidence") +
-                    "."
-            );
-            var coverage = studentAnalysis.data_coverage || {};
-            appendText(
-                userCurrentPattern,
-                "small",
-                "c3-data-note",
-                "Observed " + (coverage.number_of_observations || 0) +
-                    " of 6 study weeks" +
-                    (coverage.missing_weeks && coverage.missing_weeks.length
-                        ? "; missing " + coverage.missing_weeks.join(", ")
-                        : "") +
-                    "."
-            );
+            var coverageSummary = document.createElement("dl");
+            coverageSummary.className = "c3-snapshot-coverage";
+            [
+                [
+                    "Overall six-week pattern",
+                    observedPattern.overall_six_week_pattern ||
+                        "Insufficient Evidence"
+                ],
+                [
+                    "Observed weeks",
+                    String(coverage.number_of_observations || 0) + " of 6"
+                ],
+                [
+                    "Trajectory",
+                    coverage.trajectory_complete ? "Complete" : "Incomplete"
+                ],
+                [
+                    "Latest observed week",
+                    latestWeekLabel
+                ]
+            ].forEach(function (item) {
+                var metric = document.createElement("div");
+                metric.className = "c3-snapshot-coverage__item";
+                appendText(metric, "dt", "", item[0]);
+                appendText(metric, "dd", "", item[1]);
+                coverageSummary.appendChild(metric);
+            });
+            snapshotDetails.appendChild(coverageSummary);
+
+            if (coverage.missing_weeks && coverage.missing_weeks.length) {
+                appendText(
+                    snapshotDetails,
+                    "p",
+                    "c3-snapshot-coverage__missing",
+                    "Missing weeks: " + coverage.missing_weeks.join(", ") +
+                        ". These weeks remain unobserved."
+                );
+            }
+
+            userCurrentPattern.appendChild(snapshotDetails);
         }
 
         if (userKeyInsight) {
@@ -1883,6 +1949,39 @@
             var recommendations = studentAnalysis.recommendations ||
                 payload.recommendations ||
                 [];
+            var recommendationProfile =
+                studentAnalysis.recommendation_profile;
+            if (recommendationProfile) {
+                var profileCard = document.createElement("section");
+                profileCard.className =
+                    "c3-student-recommendation__profile";
+                appendText(
+                    profileCard,
+                    "h4",
+                    "",
+                    recommendationProfile.title || "Baseline Study Profile"
+                );
+                appendText(
+                    profileCard,
+                    "p",
+                    "",
+                    recommendationProfile.main_observation ||
+                        "Your recommendations use the indicators available in your weekly check-ins."
+                );
+                if (
+                    recommendationProfile.unavailable_indicators &&
+                    recommendationProfile.unavailable_indicators.length
+                ) {
+                    appendText(
+                        profileCard,
+                        "small",
+                        "c3-data-note",
+                        "Not available or not measured: " +
+                            recommendationProfile.unavailable_indicators.join(", ")
+                    );
+                }
+                userRecommendations.appendChild(profileCard);
+            }
             var tracking;
             try {
                 tracking = recordShownRecommendations(
@@ -2013,6 +2112,19 @@
                             (recommendation.evidence_level ||
                                 "Insufficient Evidence")
                     );
+                    if (recommendation.first_suggested_week) {
+                        appendText(
+                            context,
+                            "small",
+                            "c3-student-recommendation__week",
+                            "First suggested: " +
+                                recommendation.first_suggested_week +
+                                (recommendation.last_suggested_week
+                                    ? " · Last relevant: " +
+                                        recommendation.last_suggested_week
+                                    : "")
+                        );
+                    }
                     card.appendChild(context);
 
                     if (
@@ -2077,8 +2189,38 @@
                             feedbackForm,
                             "h5",
                             "",
-                            "Was this helpful?"
+                            "Your response (optional)"
                         );
+                        var actionStatusLabel =
+                            document.createElement("label");
+                        appendText(
+                            actionStatusLabel,
+                            "span",
+                            "",
+                            "Have you tried this suggestion?"
+                        );
+                        var actionStatusSelect =
+                            document.createElement("select");
+                        actionStatusSelect.className = "form-select";
+                        actionStatusSelect.setAttribute(
+                            "aria-label",
+                            "Have you tried this suggestion?"
+                        );
+                        [
+                            {value: "", label: "Choose one (optional)"},
+                            {value: "Tried it", label: "Tried it"},
+                            {value: "Not yet", label: "Not yet"},
+                            {value: "Not relevant", label: "Not relevant"}
+                        ].forEach(function (status) {
+                            var option = document.createElement("option");
+                            option.value = status.value;
+                            option.textContent = status.label;
+                            option.selected =
+                                trackingEvent.action_status === status.value;
+                            actionStatusSelect.appendChild(option);
+                        });
+                        actionStatusLabel.appendChild(actionStatusSelect);
+                        feedbackForm.appendChild(actionStatusLabel);
                         var feedbackLabel = document.createElement("label");
                         var ratingSelect = document.createElement("select");
                         ratingSelect.className = "form-select";
@@ -2132,12 +2274,14 @@
                                 event.preventDefault();
                                 var ratingValue = ratingSelect.value;
                                 var comment = feedbackText.value.trim();
-                                if (!ratingValue && !comment) {
+                                var actionStatus =
+                                    actionStatusSelect.value || null;
+                                if (!ratingValue && !comment && !actionStatus) {
                                     appendText(
                                         feedbackForm,
                                         "small",
                                         "is-error",
-                                        "Choose a response or enter an optional comment before saving."
+                                        "Choose an optional response, rating, or comment before saving."
                                     );
                                     return;
                                 }
@@ -2147,7 +2291,8 @@
                                         ratingValue
                                             ? Number(ratingValue)
                                             : null,
-                                        comment
+                                        comment,
+                                        actionStatus
                                     );
                                     feedbackButton.textContent =
                                         "Feedback saved";

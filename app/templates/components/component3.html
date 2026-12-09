@@ -3,7 +3,7 @@
 {% block title %}Study Patterns — Component 3{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/component3.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/component3.css') }}?v=20261210-recommendations" />
 {% endblock %}
 
 {% block content %}
@@ -824,5 +824,5 @@
 
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{{ url_for('static', filename='js/component3.js') }}"></script>
+<script src="{{ url_for('static', filename='js/component3.js') }}?v=20261210-recommendations"></script>
 {% endblock %}

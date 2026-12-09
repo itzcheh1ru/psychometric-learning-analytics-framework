@@ -102,6 +102,15 @@ def _number(value) -> float | None:
     return result if np.isfinite(result) else None
 
 
+def _display_number(value) -> str:
+    number = _number(value)
+    if number is None:
+        return "Not reported"
+    if np.isclose(number, round(number)):
+        return str(int(round(number)))
+    return f"{number:.1f}"
+
+
 def _direction(change: float | None) -> str | None:
     if change is None:
         return None
@@ -1013,7 +1022,7 @@ def _explanation_text(
         series_text = []
         for item in observed_series:
             values = ", ".join(
-                f"Week {point['study_week']:02d} = {point['value']}"
+                f"Week {point['study_week']:02d} = {_display_number(point['value'])}"
                 for point in item["values"]
             )
             series_text.append(f"{item['indicator']}: {values}.")
@@ -1034,7 +1043,7 @@ def _explanation_text(
         series_text = []
         for item in observed_series:
             values = ", ".join(
-                f"Week {point['study_week']:02d} = {point['value']}"
+                f"Week {point['study_week']:02d} = {_display_number(point['value'])}"
                 for point in item["values"]
             )
             series_text.append(f"{item['indicator']}: {values}.")
@@ -1072,11 +1081,13 @@ def _explanation_text(
             )
             return (
                 f"Workload/Academic Pressure changed from "
-                f"{pressure['previous_value']} to {pressure['current_value']} "
+                f"{_display_number(pressure['previous_value'])} to "
+                f"{_display_number(pressure['current_value'])} "
                 f"between Week {pressure['from_week']:02d} and Week "
                 f"{pressure['to_week']:02d}; this was observed alongside "
-                f"{metric_label} changing from {paired['previous_value']} "
-                f"to {paired['current_value']}. These observations do not "
+                f"{metric_label} changing from "
+                f"{_display_number(paired['previous_value'])} "
+                f"to {_display_number(paired['current_value'])}. These observations do not "
                 "establish causality."
             )
     if changes:
@@ -1084,14 +1095,14 @@ def _explanation_text(
             (
                 (
                     f"{indicator_labels.get(change['indicator'], change['indicator'])} "
-                    f"remained at {change['current_value']} between Week "
+                    f"remained at {_display_number(change['current_value'])} between Week "
                     f"{change['from_week']:02d} and Week {change['to_week']:02d}."
                 )
                 if change["direction"] == "unchanged"
                 else (
                     f"{indicator_labels.get(change['indicator'], change['indicator'])} "
-                    f"changed from {change['previous_value']} to "
-                    f"{change['current_value']} between Week "
+                    f"changed from {_display_number(change['previous_value'])} to "
+                    f"{_display_number(change['current_value'])} between Week "
                     f"{change['from_week']:02d} and Week {change['to_week']:02d}."
                 )
             )
@@ -1107,7 +1118,7 @@ def _explanation_text(
         series_text = []
         for item in observed_series:
             values = ", ".join(
-                f"Week {point['study_week']:02d} = {point['value']}"
+                f"Week {point['study_week']:02d} = {_display_number(point['value'])}"
                 for point in item["values"]
             )
             series_text.append(f"{item['indicator']}: {values}.")

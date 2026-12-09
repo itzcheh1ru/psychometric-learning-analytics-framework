@@ -9,8 +9,8 @@ import pandas as pd
 from app.services.longitudinal.pattern_evolution import (
     analyze_pattern_evolution,
 )
-from app.services.longitudinal.recommendations import (
-    generate_longitudinal_recommendations,
+from app.services.longitudinal.recommendations.student_recommendation_engine import (
+    generate_student_recommendations,
 )
 from app.services.longitudinal.user.user_analysis import (
     UserRecordValidationError,
@@ -266,7 +266,7 @@ def _timeline(profile: dict[str, Any]) -> list[dict[str, Any]]:
 def _recommendations(
     profile: dict[str, Any],
 ) -> dict[str, Any]:
-    result = generate_longitudinal_recommendations(profile)
+    result = generate_student_recommendations(profile)
     output = []
     for item in result.get("recommendations", [])[:3]:
         output.append(
@@ -281,11 +281,24 @@ def _recommendations(
                 ),
                 "supporting_weeks": list(item["supporting_weeks"]),
                 "evidence_level": item["evidence_level"],
+                "evidence_basis": list(item["evidence_basis"]),
                 "limitations": list(item["limitations"]),
                 "next_week_goal_options": list(
                     item["next_week_goal_options"]
                 ),
                 "priority": item["priority"],
+                "expected_purpose": item["expected_purpose"],
+                "first_suggested_week": item.get("first_suggested_week"),
+                "last_suggested_week": item.get("last_suggested_week"),
+                "remains_relevant": item.get("remains_relevant", True),
+                "recommendation_status": item.get(
+                    "status",
+                    "currently_relevant",
+                ),
+                "supporting_behaviour_changed": item.get(
+                    "supporting_behaviour_changed",
+                    False,
+                ),
             }
         )
     return {
@@ -295,6 +308,8 @@ def _recommendations(
             "additional_information_that_would_help"
         ),
         "items": output,
+        "memory": result.get("recommendation_memory", {}),
+        "profile": result.get("recommendation_profile"),
     }
 
 
@@ -364,6 +379,15 @@ def _empty_student_analysis() -> dict[str, Any]:
             "A personalised recommendation is not available until weekly "
             "observations are provided."
         ),
+        "recommendation_profile": {
+            "title": "Baseline Study Profile",
+            "main_observation": (
+                "No weekly study indicators are available yet."
+            ),
+            "evidence_level": "Insufficient Evidence",
+            "unavailable_indicators": [],
+        },
+        "recommendation_memory": {},
         "additional_information_that_would_help": (
             "Add an observed weekly check-in. Missing weeks are not "
             "reconstructed."
@@ -636,5 +660,7 @@ def analyze_student_longitudinal_records(
             "additional_information_that_would_help"
         ],
         "recommendations": recommendations["items"],
+        "recommendation_profile": recommendations["profile"],
+        "recommendation_memory": recommendations["memory"],
         "limitations": list(dict.fromkeys(limitations)),
     }
