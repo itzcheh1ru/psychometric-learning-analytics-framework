@@ -274,10 +274,14 @@ def _recommendations(
                 "recommendation_id": item["recommendation_id"],
                 "category": item["category"],
                 "title": item["title"],
+                "focus_dimension": item["focus_dimension"],
                 "recommendation": item["action"],
                 "why": item["why_this_was_suggested"],
                 "supporting_indicators": list(
                     item["supporting_indicators"]
+                ),
+                "supporting_evidence": list(
+                    item["supporting_evidence"]
                 ),
                 "supporting_weeks": list(item["supporting_weeks"]),
                 "evidence_level": item["evidence_level"],
@@ -288,8 +292,8 @@ def _recommendations(
                 ),
                 "priority": item["priority"],
                 "expected_purpose": item["expected_purpose"],
-                "first_suggested_week": item.get("first_suggested_week"),
-                "last_suggested_week": item.get("last_suggested_week"),
+                "first_supported_week": item.get("first_supported_week"),
+                "last_supported_week": item.get("last_supported_week"),
                 "remains_relevant": item.get("remains_relevant", True),
                 "recommendation_status": item.get(
                     "status",

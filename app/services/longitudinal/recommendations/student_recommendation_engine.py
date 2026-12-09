@@ -10,8 +10,6 @@ from app.services.longitudinal.recommendations.longitudinal_recommendation_engin
 )
 
 MAX_RECOMMENDATIONS = 3
-BALANCED_SHARE_MIN = 35.0
-BALANCED_SHARE_MAX = 65.0
 
 INDICATOR_LABELS = {
     "ai_study_hours": "AI-assisted study hours",
@@ -125,17 +123,6 @@ def _adjacent_changes(
     return changes
 
 
-def _supporting_weeks(
-    profile: dict[str, Any],
-    *indicators: str,
-) -> tuple[int, ...]:
-    weeks = {
-        week for indicator in indicators
-        for week, _ in _series(profile, indicator)
-    }
-    return tuple(sorted(weeks))
-
-
 def _format_observed(value: Any, indicator: str) -> str:
     if isinstance(value, bool):
         return str(value)
@@ -159,24 +146,36 @@ def _match(
     why: str,
     supporting_values: dict[str, Any],
     repeated_changes: int = 0,
+    weeks: tuple[int, ...] | None = None,
 ) -> CandidateMatch:
-    weeks = _supporting_weeks(profile, *supporting_values.keys())
+    available_weeks = {
+        int(week["study_week"]) for week in _observed_weeks(profile)
+    }
+    evidence_weeks = (
+        tuple(sorted(set(weeks) & available_weeks))
+        if weeks is not None
+        else tuple(sorted(available_weeks)[-1:])
+    )
     observed_count = len(_observed_weeks(profile))
     basis = ["reported weekly values"]
     if observed_count == 1:
-        basis.append("Week 01 baseline profile" if weeks == (1,) else "one available baseline week")
-    if len(weeks) > 1:
+        basis.append(
+            "Week 01 baseline profile"
+            if evidence_weeks == (1,)
+            else "one available baseline week"
+        )
+    if len(evidence_weeks) > 1:
         basis.append("only the listed observed weeks")
     if repeated_changes:
         basis.append(f"{repeated_changes} observed adjacent-week changes in the same direction")
     return CandidateMatch(
         indicators=indicators,
-        weeks=weeks,
+        weeks=evidence_weeks,
         primary_signals=primary_signals,
         corroborating_dimensions=corroborating_dimensions,
         repeated_changes=repeated_changes,
         why=why,
-        evidence_level=_evidence_level(weeks),
+        evidence_level=_evidence_level(evidence_weeks),
         evidence_basis=tuple(basis),
         support_values=supporting_values,
     )
@@ -205,41 +204,63 @@ def _match_independent_first(profile: dict[str, Any]) -> CandidateMatch | None:
         or float(ai_share) <= float(independent_share)
     ):
         return None
+    prompt_detail = _value(latest, "prompt_detail")
+    productivity = _value(latest, "perceived_productivity")
+    corroborating_values = {}
+    corroborating_indicators = []
+    corroborating_dimensions = []
+    if isinstance(prompt_detail, (int, float)) and prompt_detail <= 2:
+        corroborating_values["prompt_detail"] = prompt_detail
+        corroborating_indicators.append(
+            "Self-reported prompt-detail rating"
+        )
+        corroborating_dimensions.append("prompt self-rating")
+    if productivity in {"Very unproductive", "Somewhat unproductive"}:
+        corroborating_values["perceived_productivity"] = productivity
+        corroborating_indicators.append("Perceived productivity")
+        corroborating_dimensions.append("self-reported productivity")
+    if not corroborating_values:
+        return None
     values = {
         "ai_study_share": ai_share,
         "independent_study_share": independent_share,
+        **corroborating_values,
     }
-    pair = _latest_pair(profile)
-    repeated = 0
-    if pair:
-        repeated = sum(
-            change > 0
-            for _, _, change in _adjacent_changes(profile, "ai_study_share")
-        )
-    ai_hours = _value(latest, "ai_study_hours")
-    independent_hours = _value(latest, "independent_study_hours")
-    if ai_hours is not None:
-        values["ai_study_hours"] = ai_hours
-    if independent_hours is not None:
-        values["independent_study_hours"] = independent_hours
+    evidence_weeks = (int(latest["study_week"]),)
     detail = (
         f"In {_label_week(int(latest['study_week']))}, reported AI Study Share "
         f"was {_format_observed(ai_share, 'ai_study_share')} and Independent "
-        f"Study Share was {_format_observed(independent_share, 'independent_study_share')}."
+        f"Study Share was {_format_observed(independent_share, 'independent_study_share')}. "
     )
-    if repeated:
+    if prompt_detail in corroborating_values:
         detail += (
-            f" AI Study Share increased on {repeated} observed consecutive-week "
-            "comparison(s); this is descriptive, not a judgment about learning."
+            f"You also rated prompt detail "
+            f"{_format_observed(prompt_detail, 'prompt_detail')} out of 5. "
         )
+    if productivity in corroborating_values:
+        detail += (
+            f"You also reported {productivity.lower()} perceived productivity. "
+        )
+    detail += (
+        "If useful, try one independent-first task and reflect on the experience. "
+        "These co-occurring self-reports do not show that one caused the other "
+        "or that AI-assisted study is harmful."
+    )
     return _match(
         profile,
-        indicators=("AI Study Share", "Independent Study Share"),
+        indicators=(
+            "AI Study Share",
+            "Independent Study Share",
+            *corroborating_indicators,
+        ),
         primary_signals=1,
-        corroborating_dimensions=("study-time allocation",),
+        corroborating_dimensions=(
+            "study-time allocation",
+            *corroborating_dimensions,
+        ),
         why=detail,
         supporting_values=values,
-        repeated_changes=min(repeated, 2),
+        weeks=evidence_weeks,
     )
 
 
@@ -284,7 +305,10 @@ def _match_balanced_share(profile: dict[str, Any]) -> CandidateMatch | None:
     if (
         share is None
         or independent is None
-        or not BALANCED_SHARE_MIN <= float(share) <= BALANCED_SHARE_MAX
+        or (
+            float(share) != float(independent)
+            and latest.get("pattern_state") != "Balanced and Consistent"
+        )
     ):
         return None
     return _match(
@@ -296,8 +320,7 @@ def _match_balanced_share(profile: dict[str, Any]) -> CandidateMatch | None:
             f"In {_label_week(int(latest['study_week']))}, AI Study Share was "
             f"{_format_observed(share, 'ai_study_share')} and Independent "
             f"Study Share was {_format_observed(independent, 'independent_study_share')}. "
-            "This system's 35–65% band is a descriptive grouping only, not "
-            "an ideal or target balance."
+            "This is an observed descriptive balance, not an ideal or target."
         ),
         supporting_values={
             "ai_study_share": share,
@@ -312,7 +335,11 @@ def _match_increasing_ai_share(profile: dict[str, Any]) -> CandidateMatch | None
     if len(positive) < 2:
         return None
     series = _series(profile, "ai_study_share")
+    independent_series = _series(profile, "independent_study_share")
     latest = series[-1][1]
+    evidence_weeks = tuple(sorted({
+        week for week, _ in (*series, *independent_series)
+    }))
     return _match(
         profile,
         indicators=("AI Study Share", "Independent Study Share"),
@@ -326,11 +353,25 @@ def _match_increasing_ai_share(profile: dict[str, Any]) -> CandidateMatch | None
                 for week, value in series
             )
             + ". This does not establish that the change is harmful or caused by any factor."
+            + (
+                " Observed Independent Study Share: "
+                + " → ".join(
+                    f"{_label_week(week)} {_format_observed(value, 'independent_study_share')}"
+                    for week, value in independent_series
+                )
+                + "."
+                if independent_series
+                else ""
+            )
         ),
         supporting_values={
             "ai_study_share": latest,
+            "independent_study_share": (
+                independent_series[-1][1] if independent_series else None
+            ),
         },
         repeated_changes=min(len(positive), 2),
+        weeks=evidence_weeks,
     )
 
 
@@ -354,6 +395,22 @@ def _match_workload(profile: dict[str, Any]) -> CandidateMatch | None:
             values["total_study_hours"] = current_hours
             indicators.append("Total study time")
             dimensions.append("study-time change")
+    evidence_weeks = (
+        (int(pair[0]["study_week"]), int(pair[1]["study_week"]))
+        if pair and "total_study_hours" in values
+        else (int(latest["study_week"]),)
+    )
+    time_change = ""
+    if pair and "total_study_hours" in values:
+        previous, current = pair
+        time_change = (
+            f" Total recorded study time changed from "
+            f"{_format_observed(_value(previous, 'total_study_hours'), 'total_study_hours')} "
+            f"in {_label_week(int(previous['study_week']))} to "
+            f"{_format_observed(_value(current, 'total_study_hours'), 'total_study_hours')} "
+            f"in {_label_week(int(current['study_week']))}; this co-occurrence "
+            "does not show that workload caused the change."
+        )
     return _match(
         profile,
         indicators=tuple(indicators),
@@ -362,13 +419,13 @@ def _match_workload(profile: dict[str, Any]) -> CandidateMatch | None:
         why=(
             f"You reported High workload in {_label_week(int(latest['study_week']))}."
             + (
-                " Study time was also observed in the adjacent weeks; this "
-                "co-occurrence does not show that workload caused a change."
+                time_change
                 if dimensions
                 else " This is a one-week report, not a workload trend."
             )
         ),
         supporting_values=values,
+        weeks=evidence_weeks,
     )
 
 
@@ -386,6 +443,13 @@ def _match_productivity_reflection(profile: dict[str, Any]) -> CandidateMatch | 
     if methods:
         indicators.append("Study methods")
         values["study_methods"] = methods
+    methods_detail = (
+        " Your reported study methods were "
+        + _format_observed(methods, "study_methods")
+        + "."
+        if methods
+        else ""
+    )
     return _match(
         profile,
         indicators=tuple(indicators),
@@ -395,6 +459,7 @@ def _match_productivity_reflection(profile: dict[str, Any]) -> CandidateMatch | 
             f"You reported “{productivity}” perceived productivity in "
             f"{_label_week(int(latest['study_week']))}. This is your own "
             "rating, not an objective productivity measure."
+            + methods_detail
         ),
         supporting_values=values,
     )
@@ -414,6 +479,11 @@ def _match_prompt_detail(profile: dict[str, Any]) -> CandidateMatch | None:
     if purpose is not None:
         values["prompt_purpose"] = purpose
         indicators.append("Prompt purpose")
+    purpose_detail = (
+        f" Your reported primary prompt purpose was “{purpose}”."
+        if purpose
+        else ""
+    )
     return _match(
         profile,
         indicators=tuple(indicators),
@@ -423,6 +493,7 @@ def _match_prompt_detail(profile: dict[str, Any]) -> CandidateMatch | None:
             f"You rated prompt detail {int(detail)} out of 5 in "
             f"{_label_week(int(latest['study_week']))}. This reflects your "
             "self-rating and is not an independently measured prompt-quality score."
+            + purpose_detail
         ),
         supporting_values=values,
     )
@@ -458,6 +529,16 @@ def _match_task_specific_ai(profile: dict[str, Any]) -> CandidateMatch | None:
     )
     if purpose:
         why += f" Your reported primary purpose was “{purpose}”."
+    if ai_hours is not None:
+        why += (
+            f" You reported {_format_observed(ai_hours, 'ai_study_hours')} "
+            "of AI-assisted study."
+        )
+    if prompt_count is not None:
+        why += (
+            f" You reported {_format_observed(prompt_count, 'prompt_frequency')} "
+            "academic prompts."
+        )
     return _match(
         profile,
         indicators=tuple(indicators),
@@ -495,14 +576,18 @@ def _match_practice_activity(profile: dict[str, Any]) -> CandidateMatch | None:
     if method_supports:
         indicators.append("Study methods")
         values["study_methods"] = list(methods)
+    reported_values = "; ".join(
+        f"{INDICATOR_LABELS.get(key, key)}: {_format_observed(value, key)}"
+        for key, value in values.items()
+    )
     return _match(
         profile,
         indicators=tuple(indicators),
         primary_signals=1,
         corroborating_dimensions=tuple(indicators[1:]),
         why=(
-            "Your reported learning activity, prompt purpose, or study method "
-            "in this week is compatible with a short retrieval-practice "
+            f"In {_label_week(int(latest['study_week']))}, {reported_values}. "
+            "These reported details are compatible with a short retrieval-practice "
             "experiment. The recommendation is optional and is not evidence "
             "that the current method is ineffective."
         ),
@@ -520,7 +605,11 @@ RECOMMENDATION_KNOWLEDGE_BASE: tuple[RecommendationDefinition, ...] = (
         "Preserve an opportunity to attempt the task independently before seeking AI support.",
         "high",
         ("AI-assisted share exceeds independent share", "AI share increased repeatedly"),
-        ("Current AI and independent study shares must both be observed.",),
+        (
+            "Current AI and independent study shares and either a low "
+            "prompt-detail self-rating or low perceived productivity must "
+            "be observed.",
+        ),
         ("Do not frame AI-assisted study as inherently harmful.",),
         ("independent_first", "focused_genai"),
         _match_independent_first,
@@ -547,7 +636,10 @@ RECOMMENDATION_KNOWLEDGE_BASE: tuple[RecommendationDefinition, ...] = (
         "study_balance",
         "Maintain a descriptively balanced split while allowing study needs to vary by task.",
         "low",
-        ("AI Study Share is within the descriptive 35–65% band",),
+        (
+            "The shares are equal or the observed longitudinal state is "
+            "Balanced and Consistent.",
+        ),
         ("Both study-share values must be defined.",),
         ("The descriptive range is not a validated ideal or target.",),
         ("review_study_balance", "weekly_reflection"),
@@ -641,12 +733,17 @@ RECOMMENDATION_KNOWLEDGE_BASE: tuple[RecommendationDefinition, ...] = (
 
 KNOWLEDGE_BASE_MEASURES = {
     "independent-first-practice": {
-        "raw_variables": ("ai_study_hours", "independent_study_hours"),
+        "raw_variables": (
+            "ai_study_hours",
+            "independent_study_hours",
+            "prompt_detail",
+            "perceived_productivity",
+        ),
         "supporting_indicators": (
             "AI Study Share",
             "Independent Study Share",
-            "AI-assisted study hours",
-            "Independent study hours",
+            "Self-reported prompt-detail rating",
+            "Perceived productivity",
         ),
     },
     "maintain-independent-strength": {
@@ -715,7 +812,7 @@ def _candidate_score(match: CandidateMatch) -> int:
     )
 
 
-def _candidate_records(profile: dict[str, Any]) -> list[dict[str, Any]]:
+def _all_candidate_records(profile: dict[str, Any]) -> list[dict[str, Any]]:
     candidates = []
     for order, definition in enumerate(RECOMMENDATION_KNOWLEDGE_BASE):
         match = definition.evaluator(profile)
@@ -737,9 +834,13 @@ def _candidate_records(profile: dict[str, Any]) -> list[dict[str, Any]]:
             item["order"],
         )
     )
+    return candidates
+
+
+def _candidate_records(profile: dict[str, Any]) -> list[dict[str, Any]]:
     selected = []
     dimensions = set()
-    for candidate in candidates:
+    for candidate in _all_candidate_records(profile):
         definition = candidate["definition"]
         if definition.focus_dimension in dimensions:
             continue
@@ -751,7 +852,7 @@ def _candidate_records(profile: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _candidate_history(profile: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    selected_by_week: dict[str, list[int]] = {}
+    selected_by_week: dict[str, list[dict[str, Any]]] = {}
     for week in _observed_weeks(profile):
         week_number = int(week["study_week"])
         prefix = {
@@ -763,35 +864,55 @@ def _candidate_history(profile: dict[str, Any]) -> dict[str, dict[str, Any]]:
         }
         for candidate in _candidate_records(prefix):
             recommendation_id = candidate["definition"].recommendation_id
-            selected_by_week.setdefault(recommendation_id, []).append(week_number)
-    latest_week = max(
-        (int(week["study_week"]) for week in _observed_weeks(profile)),
-        default=None,
-    )
-    current_ids = {
+            selected_by_week.setdefault(recommendation_id, []).append(
+                {"week": week_number, "match": candidate["match"]}
+            )
+    observed = _observed_weeks(profile)
+    latest = observed[-1] if observed else None
+    latest_week = int(latest["study_week"]) if latest else None
+    latest_selected_ids = {
         candidate["definition"].recommendation_id
         for candidate in _candidate_records(profile)
     }
+    latest_candidate_ids = {
+        candidate["definition"].recommendation_id
+        for candidate in _all_candidate_records(profile)
+    }
     memory = {}
-    for recommendation_id, shown_weeks in selected_by_week.items():
-        is_current = recommendation_id in current_ids
+    for recommendation_id, history in selected_by_week.items():
+        suggested_weeks = [item["week"] for item in history]
+        previous_match = history[-1]["match"]
+        support_changed = False
+        if latest is not None and latest_week != suggested_weeks[-1]:
+            latest_values = latest.get("values", {})
+            for key, previous_value in previous_match.support_values.items():
+                current_value = latest_values.get(key)
+                if (
+                    previous_value is not None
+                    and current_value is not None
+                    and previous_value != current_value
+                ):
+                    support_changed = True
+                    break
+        selected_now = recommendation_id in latest_selected_ids
+        supported_now = recommendation_id in latest_candidate_ids
         memory[recommendation_id] = {
-            "first_suggested_week": _label_week(shown_weeks[0]),
-            "last_suggested_week": _label_week(shown_weeks[-1]),
-            "remains_relevant": is_current,
+            "first_supported_week": _label_week(suggested_weeks[0]),
+            "last_supported_week": _label_week(suggested_weeks[-1]),
+            "remains_relevant": supported_now,
             "status": (
                 "currently_relevant"
-                if is_current
+                if selected_now
+                else "still_relevant_not_selected"
+                if supported_now
                 else "retired"
             ),
-            "supporting_behaviour_changed": (
-                not is_current and latest_week is not None
-            ),
+            "supporting_behaviour_changed": support_changed,
         }
     return memory
 
 
-def _week_one_profile(profile: dict[str, Any]) -> dict[str, Any]:
+def _study_profile(profile: dict[str, Any]) -> dict[str, Any]:
     weeks = _observed_weeks(profile)
     if not weeks:
         return {
@@ -800,38 +921,131 @@ def _week_one_profile(profile: dict[str, Any]) -> dict[str, Any]:
             "evidence_level": "Insufficient Evidence",
             "unavailable_indicators": list(INDICATOR_LABELS.values()),
         }
-    first = weeks[0]
-    values = first["values"]
+    first, latest = weeks[0], weeks[-1]
+    values = latest["values"]
     ai_share = values.get("ai_study_share")
     independent_share = values.get("independent_study_share")
     if ai_share is None or independent_share is None:
         observation = (
-            "Your study-time balance cannot be calculated for the first "
-            "observed week because the reported total study time was zero "
+            f"Your study-time balance cannot be calculated for "
+            f"{_label_week(int(latest['study_week']))} because the reported "
+            "total study time was zero "
             "or a study-hour value was missing."
         )
     elif float(ai_share) > float(independent_share):
-        observation = "Your current reported study pattern is more AI-assisted than independent."
+        observation = (
+            f"Your reported study time in {_label_week(int(latest['study_week']))} "
+            "was more AI-assisted than independent."
+        )
     elif float(independent_share) > float(ai_share):
-        observation = "Most of your reported study time is currently independent."
+        observation = (
+            f"Most of your reported study time in "
+            f"{_label_week(int(latest['study_week']))} was independent."
+        )
     else:
-        observation = "Your reported AI-assisted and independent study time is currently equal."
+        observation = (
+            f"Your reported AI-assisted and independent study time in "
+            f"{_label_week(int(latest['study_week']))} was equal."
+        )
+
+    changes = []
+    pair = _latest_pair(profile)
+    if pair:
+        previous, current = pair
+        for key in (
+            "ai_study_share",
+            "independent_study_share",
+            "total_study_hours",
+            "prompt_frequency",
+        ):
+            previous_value = _value(previous, key)
+            current_value = _value(current, key)
+            if (
+                previous_value is None
+                or current_value is None
+                or not isinstance(previous_value, (int, float))
+                or not isinstance(current_value, (int, float))
+            ):
+                continue
+            delta = float(current_value) - float(previous_value)
+            direction = (
+                "increased" if delta > 0
+                else "decreased" if delta < 0
+                else "was unchanged"
+            )
+            changes.append(
+                f"{INDICATOR_LABELS[key]} {direction} from "
+                f"{_format_observed(previous_value, key)} in "
+                f"{_label_week(int(previous['study_week']))} to "
+                f"{_format_observed(current_value, key)} in "
+                f"{_label_week(int(current['study_week']))}"
+            )
+    if changes:
+        observation += " Since the previous observed consecutive week, " + "; ".join(changes) + "."
+
+    baseline_values = first["values"]
+    baseline_observation = (
+        "AI-assisted and independent study shares are unavailable for the "
+        "baseline week."
+        if (
+            baseline_values.get("ai_study_share") is None
+            or baseline_values.get("independent_study_share") is None
+        )
+        else (
+            f"Baseline AI Study Share was "
+            f"{_format_observed(baseline_values['ai_study_share'], 'ai_study_share')} "
+            f"and Independent Study Share was "
+            f"{_format_observed(baseline_values['independent_study_share'], 'independent_study_share')}."
+        )
+    )
     unavailable = [
         label for key, label in INDICATOR_LABELS.items()
         if values.get(key) is None
     ]
     unavailable.append("Verification behaviour (not measured by this questionnaire)")
+    count = len(weeks)
+    evidence_level = (
+        "Baseline Evidence" if count == 1
+        else "Limited Evidence" if count == 2
+        else "Developing Evidence" if count == 3
+        else "Longitudinal Evidence"
+    )
     return {
         "title": (
             "Your Week 01 Study Profile"
-            if int(first["study_week"]) == 1
-            else "Baseline Study Profile"
+            if count == 1 and int(first["study_week"]) == 1
+            else f"Current Study Profile · {_label_week(int(latest['study_week']))}"
         ),
         "main_observation": observation,
-        "evidence_level": "Baseline Evidence",
         "baseline_week": _label_week(int(first["study_week"])),
+        "baseline_observation": baseline_observation,
+        "current_week": _label_week(int(latest["study_week"])),
+        "evidence_level": evidence_level,
         "unavailable_indicators": list(dict.fromkeys(unavailable)),
     }
+
+
+def _supporting_evidence(
+    profile: dict[str, Any],
+    match: CandidateMatch,
+) -> list[dict[str, str]]:
+    evidence = []
+    for week in _observed_weeks(profile):
+        study_week = int(week["study_week"])
+        if study_week not in match.weeks:
+            continue
+        for key in match.support_values:
+            value = _value(week, key)
+            if value is None:
+                continue
+            evidence.append(
+                {
+                    "indicator": INDICATOR_LABELS.get(key, key),
+                    "week": _label_week(study_week),
+                    "value": _format_observed(value, key),
+                }
+            )
+    return evidence
 
 
 def generate_student_recommendations(
@@ -862,8 +1076,13 @@ def generate_student_recommendations(
                 "category": definition.category,
                 "title": definition.title,
                 "action": definition.action,
+                "focus_dimension": definition.focus_dimension,
                 "why_this_was_suggested": match.why,
                 "supporting_indicators": list(match.indicators),
+                "supporting_evidence": _supporting_evidence(
+                    participant_profile,
+                    match,
+                ),
                 "supporting_weeks": [
                     _label_week(week) for week in match.weeks
                 ],
@@ -917,7 +1136,7 @@ def generate_student_recommendations(
         ),
         "recommendations": output,
         "recommendation_memory": memory,
-        "recommendation_profile": _week_one_profile(participant_profile),
+        "recommendation_profile": _study_profile(participant_profile),
         "additional_information_that_would_help": (
             None
             if available
@@ -967,6 +1186,7 @@ def student_recommendation_knowledge_base() -> list[dict[str, Any]]:
             "category": item.category,
             "title": item.title,
             "action": item.action,
+            "focus_dimension": item.focus_dimension,
             "suitable_behaviour_states": list(item.suitable_behaviour_states),
             "raw_variables": list(
                 KNOWLEDGE_BASE_MEASURES[item.recommendation_id]["raw_variables"]

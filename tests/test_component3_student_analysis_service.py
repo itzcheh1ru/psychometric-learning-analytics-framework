@@ -102,14 +102,21 @@ def test_zero_study_week_keeps_shares_undefined():
     assert result["data_coverage"]["zero_study_weeks"] == ["Week 01"]
 
 
-def test_single_week_returns_insufficient_evidence_without_recommendation():
+def test_single_week_returns_baseline_recommendations_without_claiming_a_trend():
     result = analyze_student_longitudinal_records([weekly_record(1)])
 
     assert result["observed_pattern"]["current_pattern"] == "Insufficient Evidence"
     assert result["why_this_pattern"]["evidence_level"] == "Insufficient Evidence"
-    assert result["recommendations"] == []
-    assert result["recommendation_status"] == "insufficient_evidence"
-    assert result["additional_information_that_would_help"]
+    assert result["recommendations"]
+    assert result["recommendation_status"] == "available"
+    assert result["recommendation_profile"]["title"] == (
+        "Your Week 01 Study Profile"
+    )
+    assert all(
+        recommendation["evidence_level"] == "Baseline Evidence"
+        and recommendation["supporting_weeks"] == ["Week 01"]
+        for recommendation in result["recommendations"]
+    )
 
 
 @pytest.mark.parametrize("week_count", range(7))
@@ -136,11 +143,23 @@ def test_endpoint_handles_zero_through_six_observed_weeks_without_invention(
     assert [week["observed"] for week in result["timeline"]] == [
         week <= week_count for week in range(1, 7)
     ]
+    if week_count == 0:
+        assert result["recommendations"] == []
+    else:
+        assert 0 < len(result["recommendations"]) <= 3
+        assert result["recommendation_profile"]["current_week"] == (
+            f"Week {week_count:02d}"
+        )
+        assert all(
+            set(item["supporting_weeks"]).issubset(
+                result["data_coverage"]["available_weeks"]
+            )
+            for item in result["recommendations"]
+        )
     if week_count < 2:
         assert result["observed_pattern"]["current_pattern"] == (
             "Insufficient Evidence"
         )
-        assert result["recommendations"] == []
 
 
 def test_optional_missing_responses_are_not_replaced():
@@ -209,7 +228,8 @@ def test_week_state_does_not_change_when_future_weeks_are_added():
 def test_service_maps_recommendation_evidence_and_caps_output(monkeypatch):
     from app.services.longitudinal.user import student_analysis
 
-    def fake_recommender(_profile):
+    def fake_recommender(profile):
+        assert profile["chronological_weeks"]
         return {
             "status": "available",
             "message": None,
@@ -219,16 +239,31 @@ def test_service_maps_recommendation_evidence_and_caps_output(monkeypatch):
                     "recommendation_id": f"rule-{index}",
                     "category": "increasing_ai_assisted_study",
                     "title": f"Suggestion {index}",
+                    "focus_dimension": "study_balance",
                     "action": "Try a short independent-first study session.",
                     "why_this_was_suggested": (
                         "AI Study Share increased in the observed weeks."
                     ),
                     "supporting_indicators": ["AI Study Share"],
+                    "supporting_evidence": [
+                        {
+                            "indicator": "AI Study Share",
+                            "week": "Week 02",
+                            "value": "44.4%",
+                        }
+                    ],
                     "supporting_weeks": ["Week 02", "Week 04"],
                     "evidence_level": "Moderate Evidence",
+                    "evidence_basis": ["reported weekly values"],
                     "limitations": ["The observations are self-reported."],
                     "next_week_goal_options": [],
                     "priority": "Medium",
+                    "expected_purpose": "Support a study approach.",
+                    "first_supported_week": "Week 02",
+                    "last_supported_week": "Week 04",
+                    "remains_relevant": True,
+                    "status": "currently_relevant",
+                    "supporting_behaviour_changed": False,
                 }
                 for index in range(1, 5)
             ],
@@ -236,7 +271,7 @@ def test_service_maps_recommendation_evidence_and_caps_output(monkeypatch):
 
     monkeypatch.setattr(
         student_analysis,
-        "generate_longitudinal_recommendations",
+        "generate_student_recommendations",
         fake_recommender,
     )
 
@@ -249,6 +284,13 @@ def test_service_maps_recommendation_evidence_and_caps_output(monkeypatch):
     )
     assert "increased" in first["why"]
     assert first["supporting_indicators"] == ["AI Study Share"]
+    assert first["supporting_evidence"] == [
+        {
+            "indicator": "AI Study Share",
+            "week": "Week 02",
+            "value": "44.4%",
+        }
+    ]
     assert first["supporting_weeks"] == ["Week 02", "Week 04"]
     assert first["evidence_level"] == "Moderate Evidence"
 
@@ -384,7 +426,11 @@ def test_two_week_browser_payload_with_multi_select_study_methods_returns_200(
     assert result["observed_pattern"]["current_pattern"] == (
         "Insufficient Evidence"
     )
-    assert result["recommendations"] == []
+    assert len(result["recommendations"]) <= 3
+    assert all(
+        set(item["supporting_weeks"]).issubset({"Week 01", "Week 02"})
+        for item in result["recommendations"]
+    )
     assert [week["observed"] for week in result["timeline"]] == [
         True,
         True,

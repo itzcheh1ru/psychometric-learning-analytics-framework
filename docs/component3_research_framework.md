@@ -317,13 +317,10 @@ The separate `generate_longitudinal_recommendations` service consumes one
 participant-level profile from `participant_pattern_evolution`. It reads only
 the profile's observed weekly values, derived summaries, week-aligned changes,
 and descriptive pattern states. It does not read participant references,
-demographics, raw prompt content, or exploratory ML cluster assignments. The
-existing student analysis route now calls this engine only with the
-longitudinal profile generated from that request's submitted records. The
-engine does not access the REAL research dataset or exploratory ML
-assignments. The server-side prototype does not have authenticated student
-sessions, so it cannot independently verify that browser-submitted records
-belong to the caller.
+demographics, raw prompt content, or exploratory ML cluster assignments. This
+research-stage rule set is separate from the progressive student-facing engine
+documented in section M. Neither engine accesses the REAL research dataset or
+exploratory ML assignments through the student analysis request.
 
 The engine applies seven deterministic, inspectable rules:
 
@@ -340,14 +337,12 @@ The engine applies seven deterministic, inspectable rules:
 These are optional, evidence-linked actions, not judgements or diagnoses.
 Every returned item includes the observed indicators and weeks, an
 observation-based explanation, evidence level, rule trigger, ranking
-information, available one-at-a-time next-week goals, and limitations. The
-engine returns no more than three items, ordered by evidence level, measurable
-cross-week consistency, relevance to observed pattern states, and predefined
-action priority. If the profile evidence is below Moderate Evidence or no
-rule's evidence requirements are met, it returns no recommendation and asks
-for additional weekly observations. An incomplete trajectory is never
-completed or imputed; its missing weeks are named and the evidence level is
-capped at Moderate.
+information, available one-at-a-time next-week goals, and limitations. This
+separate research-stage engine returns no more than three items. Its
+Moderate-Evidence gate remains specific to the seven rules above; it is not a
+gate applied to the progressive student-facing engine. An incomplete
+trajectory is never completed or imputed; its missing weeks are named and
+evidence is capped at Moderate.
 
 The returned goals are optional and are validated against the goal options
 for the selected recommendation. `RecommendationFeedbackStore` persists only
@@ -384,11 +379,13 @@ The response includes:
 - **Observed pattern and explanation:** current and overall descriptive
   pattern, transitions where supported, evidence level, indicators, observed
   values, and weeks used.
-- **Recommendations:** zero to three optional outputs from the deterministic
-  recommendation engine. Each output contains its action, rationale,
-  indicators, supporting weeks, evidence level, and limitations. If no rule
-  has enough evidence, the response asks for more observations rather than
-  inserting a generic recommendation.
+- **Recommendations:** zero to three optional outputs from the progressive
+  student recommendation engine. Supported Week 01 indicators can produce a
+  baseline recommendation before a longitudinal pattern is assignable. Each
+  output contains its action, rationale, indicators, observed values and
+  supporting weeks, evidence level, and limitations. If no candidate's
+  requirements are met, the response asks for more useful weekly information
+  instead of inserting a generic recommendation.
 - **Limitations:** missingness, insufficient evidence, self-report and
   observational boundaries, and the lack of a validated educational outcome.
 
@@ -410,3 +407,107 @@ has no server-authenticated session or identity-to-record authorization
 mechanism. The endpoint therefore limits analysis to the submitted
 single-participant records but cannot prove ownership; this is a prototype
 privacy limitation, not an authorization guarantee.
+
+## M. Progressive student recommendation engine
+
+The dedicated `generate_student_recommendations` engine serves the existing
+submitted-record analysis route. It consumes only that request's
+`chronological_weeks`, observed values, pattern-state descriptions, and
+missing-week list. It does not query canonical research data, cohort records,
+participant profiles, direct identifiers, raw prompts, or ML assignments.
+Exploratory clustering is not an input, ranking signal, fallback, or reason
+for any student recommendation.
+
+### Baseline-to-longitudinal progression
+
+- With one observed week, the service can return a **baseline profile** and
+  recommendations supported by directly reported indicators. It labels these
+  “Baseline Evidence”; it does not claim a trend or assign a longitudinal
+  pattern from one observation.
+- As weeks are added, the current profile describes the latest observation,
+  keeps the first observed value as a baseline, and reports changes only for
+  actual consecutive observed weeks. It does not interpolate, impute, bridge
+  gaps, or calculate a slope from two or three weeks.
+- Missing optional responses remain unavailable. A missing value cannot
+  trigger a rule. Verification behaviour is explicitly reported as
+  unmeasured, not inferred from prompt detail, prompt purpose, or AI share.
+- Pattern evidence and recommendation evidence are independent: an
+  “Insufficient Evidence” pattern can coexist with a recommendation supported
+  by a directly reported Week 01 indicator.
+
+### Inspectable recommendation catalogue
+
+The catalogue contains nine deterministic candidates:
+
+1. **Try an independent-first approach:** an AI-assisted share greater than
+   the independent share must be accompanied by either a low self-rated
+   prompt-detail response (1–2 on the questionnaire scale) or a report of
+   low perceived productivity. The share comparison alone never labels the
+   behaviour as bad and never triggers this suggestion. The explanation shows
+   both the study-share values and the corroborating self-report, and states
+   that the co-occurrence does not establish cause.
+2. **Build on an independent-study approach:** the latest observed study
+   shares show a larger independent share; its language does not suggest that
+   the student should increase AI use.
+3. **Match study methods to the task:** equal observed shares or an existing
+   descriptive “Balanced and Consistent” state. No arbitrary balance band or
+   ideal target is used.
+4. **Review a repeated AI-share change:** requires at least two actual,
+   same-direction adjacent-week increases. One isolated change or an
+   endpoint comparison across a missing week is insufficient.
+5. **Plan a high-workload week:** requires an explicitly reported “High”
+   workload category; any study-time comparison is shown only for an
+   adjacent observed pair and is not described as causal.
+6. **Reflect on perceived productivity:** requires a reported
+   “Very unproductive” or “Somewhat unproductive” category. The wording
+   identifies this as the student's self-rating, not an objective outcome.
+7. **Try a more specific prompt:** requires a prompt-detail self-rating of
+   1 or 2 out of 5; it is not an independent prompt-quality assessment.
+8. **Use AI for focused feedback:** requires reported AI-assisted study hours
+   or academic prompt activity. It does not assume the existing use is
+   ineffective or that verification is deficient.
+9. **Add a retrieval-practice step:** requires a reported revision activity,
+   relevant prompt purpose, or listed practice method.
+
+The corresponding `student_recommendation_knowledge_base()` metadata exposes
+each candidate's raw variables, supporting indicators, longitudinal
+indicators, eligibility requirements, contraindications, and explanation
+template for inspection. Candidate selection and displayed evidence use the
+same underlying observed values.
+
+### Ranking, evidence, and recommendation memory
+
+The engine's documented deterministic ranking score is:
+
+> 2 × directly matched primary signal + 1 per distinct corroborating
+> dimension + 1 per repeated same-direction adjacent-week change (maximum 2).
+
+Ties use stated priority and stable catalogue order. Selection is capped at
+three recommendations and one recommendation per focus dimension.
+Unsupported candidates are omitted instead of filling the display limit.
+Scores only rank eligible candidates; they are not student scores, risk
+scores, or probabilities.
+
+Each recommendation includes its action, rationale, raw observed evidence
+values, indicator names, supporting week labels, evidence level, requirements,
+and limitations. Evidence-level labels reflect the number of supporting
+observations and are not probabilities. Only evidence weeks actually present
+in the submitted records are eligible for display. Empty values are omitted
+from evidence and remain missing in coverage summaries.
+
+Recommendation memory reconstructed by the service records the first and
+last observed weeks in which each candidate was supported, whether it remains
+relevant, and whether its underlying values changed. It cannot prove that a
+student saw or acted on a suggestion. The browser separately stores local
+“first shown” / “last shown” events and optional feedback/action-status
+responses in its local storage. These browser entries are not REAL research
+observations and are not sent to the student analysis endpoint. They are
+prototype interaction records, not validated evidence of recommendation
+effectiveness. Optional next-week goals are selected from the chosen
+recommendation's own goal options; no goal is mandatory.
+
+No causal conclusions are drawn from a later change in the student's
+self-reported study indicators. Before educational usefulness or outcomes
+are claimed, the catalogue, ranking, evidence thresholds, student
+comprehension, and follow-up measures require separate research and ethics
+review.

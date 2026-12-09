@@ -269,6 +269,13 @@
 
     }
 
+    function weekLabel(value) {
+        var number = weekNumber({study_week: value});
+        return number
+            ? "Week " + String(number).padStart(2, "0")
+            : String(value || "");
+    }
+
     function readRecommendationTracking() {
         var stored =
             window.localStorage.getItem(RECOMMENDATION_TRACKING_KEY);
@@ -357,10 +364,8 @@
                     applicable_user_pattern:
                         recommendation.applicable_user_pattern
                 },
-                first_suggested_week:
-                    recommendation.first_suggested_week || shownWeek,
-                last_suggested_week:
-                    recommendation.last_suggested_week || shownWeek,
+                first_suggested_week: weekLabel(shownWeek),
+                last_suggested_week: weekLabel(shownWeek),
                 remains_relevant:
                     recommendation.remains_relevant !== false,
                 recommendation_status:
@@ -373,6 +378,26 @@
                 action_status: null,
                 follow_up: null
             });
+        });
+        tracking.forEach(function (event) {
+            if (event.user_code !== userCode) {
+                return;
+            }
+            var sameRecommendation = tracking.filter(function (candidate) {
+                return candidate.user_code === userCode &&
+                    candidate.recommendation_id === event.recommendation_id;
+            });
+            var shownWeeks = sameRecommendation.map(function (candidate) {
+                return weekNumber({study_week: candidate.shown_week});
+            }).filter(function (week) {
+                return week > 0;
+            });
+            if (shownWeeks.length) {
+                event.first_suggested_week =
+                    weekLabel(Math.min.apply(Math, shownWeeks));
+                event.last_suggested_week =
+                    weekLabel(Math.max.apply(Math, shownWeeks));
+            }
         });
         writeRecommendationTracking(tracking);
         return tracking;
@@ -1969,6 +1994,29 @@
                         "Your recommendations use the indicators available in your weekly check-ins."
                 );
                 if (
+                    recommendationProfile.baseline_observation &&
+                    recommendationProfile.baseline_week !==
+                        recommendationProfile.current_week
+                ) {
+                    appendText(
+                        profileCard,
+                        "p",
+                        "",
+                        recommendationProfile.baseline_week +
+                            " baseline: " +
+                            recommendationProfile.baseline_observation
+                    );
+                }
+                if (recommendationProfile.evidence_level) {
+                    appendText(
+                        profileCard,
+                        "small",
+                        "c3-data-note",
+                        "Profile evidence: " +
+                            recommendationProfile.evidence_level
+                    );
+                }
+                if (
                     recommendationProfile.unavailable_indicators &&
                     recommendationProfile.unavailable_indicators.length
                 ) {
@@ -2027,6 +2075,12 @@
                     var card = document.createElement("article");
                     card.className = "c3-student-recommendation";
                     card.dataset.category = recommendation.category || "";
+                    var trackingEvent = tracking.find(function (event) {
+                        return event.user_code === userCode &&
+                            event.shown_week === latest.study_week &&
+                            event.recommendation_id ===
+                                recommendation.recommendation_id;
+                    });
                     appendText(
                         card,
                         "span",
@@ -2075,6 +2129,29 @@
                                 recommendation.supporting_indicators.join(", ")
                         );
                     }
+                    if (
+                        recommendation.supporting_evidence &&
+                        recommendation.supporting_evidence.length
+                    ) {
+                        var evidence = document.createElement("section");
+                        evidence.className =
+                            "c3-student-recommendation__evidence-values";
+                        appendText(evidence, "h5", "", "Observed evidence");
+                        var evidenceList = document.createElement("ul");
+                        recommendation.supporting_evidence.forEach(
+                            function (item) {
+                                appendText(
+                                    evidenceList,
+                                    "li",
+                                    "",
+                                    item.indicator + ": " + item.value +
+                                        " (" + item.week + ")"
+                                );
+                            }
+                        );
+                        evidence.appendChild(evidenceList);
+                        card.appendChild(evidence);
+                    }
 
                     var context = document.createElement("div");
                     context.className =
@@ -2112,16 +2189,16 @@
                             (recommendation.evidence_level ||
                                 "Insufficient Evidence")
                     );
-                    if (recommendation.first_suggested_week) {
+                    if (trackingEvent && trackingEvent.first_suggested_week) {
                         appendText(
                             context,
                             "small",
                             "c3-student-recommendation__week",
                             "First suggested: " +
-                                recommendation.first_suggested_week +
-                                (recommendation.last_suggested_week
-                                    ? " · Last relevant: " +
-                                        recommendation.last_suggested_week
+                                trackingEvent.first_suggested_week +
+                                (trackingEvent.last_suggested_week
+                                    ? " · Last shown: " +
+                                        trackingEvent.last_suggested_week
                                     : "")
                         );
                     }
@@ -2175,12 +2252,6 @@
                         research.appendChild(researchContent);
                         card.appendChild(research);
                     }
-                    var trackingEvent = tracking.find(function (event) {
-                        return event.user_code === userCode &&
-                            event.shown_week === latest.study_week &&
-                            event.recommendation_id ===
-                                recommendation.recommendation_id;
-                    });
                     if (trackingEvent) {
                         var feedbackForm = document.createElement("form");
                         feedbackForm.className =
