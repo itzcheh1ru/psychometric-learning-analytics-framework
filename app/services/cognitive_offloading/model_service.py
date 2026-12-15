@@ -38,8 +38,18 @@ class CognitiveOffloadingModelService:
         self._predictor = None
         self._load_lock = Lock()
         self._load_pending = defer_load
+        self._isolated_test_adapter = False
         if not defer_load:
             self._load_predictor()
+
+    @classmethod
+    def for_test_adapter(cls, adapter) -> CognitiveOffloadingModelService:
+        """Wrap an explicitly supplied offline predictor without touching the V4 singleton."""
+        service = cls(defer_load=True)
+        service._predictor = adapter
+        service._load_pending = False
+        service._isolated_test_adapter = True
+        return service
 
     def _ensure_loaded(self) -> None:
         if self._load_pending:
@@ -61,6 +71,9 @@ class CognitiveOffloadingModelService:
 
     def reload_model(self) -> bool:
         """Reload the singleton predictor from current configured artifact paths."""
+        if self._isolated_test_adapter:
+            return self.is_model_available()
+
         from app.services.cognitive_offloading.integration_service import (
             Component1IntegrationServiceV4,
         )
@@ -79,7 +92,7 @@ class CognitiveOffloadingModelService:
         """Return the current readiness status of the model service."""
         available = self.is_model_available()
         meta = getattr(self._predictor, "metadata", {}) if self._predictor else {}
-        return {
+        status = {
             "component": self.COMPONENT_NAME,
             "stage": self.STAGE if available else "prototype_development",
             "data_collection": meta.get("data_collection_status", self.DATA_COLLECTION_STATUS) if available else "in_progress",
@@ -91,6 +104,10 @@ class CognitiveOffloadingModelService:
             "features_count": len(getattr(self._predictor, "feature_names", [])) if available else 0,
             "version": meta.get("pipeline_version", "v4_performance_experiments"),
         }
+        if self._isolated_test_adapter:
+            status["fixture_only"] = True
+            status["prediction_kind"] = getattr(self._predictor, "prediction_kind", "thresholded_regression")
+        return status
 
     def get_display_details(self) -> dict | None:
         """Use the active artifact's validated decision cutoffs for the assessment display."""
@@ -109,6 +126,13 @@ class CognitiveOffloadingModelService:
 
         version = predictor.metadata.get("pipeline_version")
         version_label = version.strip() if isinstance(version, str) else ""
+        if self._isolated_test_adapter and getattr(predictor, "prediction_kind", None) == "ordinal_classification":
+            return {
+                "version_label": version_label,
+                "fixture_only": True,
+                "ordinal": True,
+                "estimator": predictor.metadata.get("champion_model", "Sigmoid-calibrated cumulative logistic regression"),
+            }
         if version_label == "v4_performance_experiments":
             version_label = "Version 4"
 
@@ -129,28 +153,44 @@ class CognitiveOffloadingModelService:
             "cut1_pct": cut1_pct,
             "cut2_pct": cut2_pct,
             "medium_v4_lower": f"{DEFAULT_CUT1 + 0.001:.3f}" if uses_v4_cutoffs else None,
+            "fixture_only": self._isolated_test_adapter,
         }
 
     def predict(self, features: dict, top_factors_count: int = 5) -> dict:
-        """
-        Execute risk prediction using the Version 4 Ridge pipeline.
-        """
+        """Execute inference with the selected predictor."""
         if not self.is_model_available():
             raise ModelNotAvailableError(
                 "The Cognitive Offloading Risk Prediction model is not currently available."
             )
-        return self._predictor.predict(features, top_factors_count=top_factors_count)
+        result = self._predictor.predict(features, top_factors_count=top_factors_count)
+        if self._isolated_test_adapter and "data_scope" not in result:
+            from app.services.cognitive_offloading.integration_service import FIXTURE_MODEL_SCOPE
+
+            if self._predictor.metadata.get("data_scope") == FIXTURE_MODEL_SCOPE:
+                return {
+                    **result,
+                    "data_scope": FIXTURE_MODEL_SCOPE,
+                    "disclaimer": "Software-fixture demonstration for isolated testing only.",
+                    "probability_interpretation": "Risk probabilities are estimated from a continuous score "
+                                                  "calibrated on software fixtures.",
+                    "warnings": [warning.replace("peer cohort", "software fixture")
+                                 for warning in result.get("warnings", [])],
+                }
+        return result
 
     def explain(self, features: dict, top_factors_count: int = 5) -> dict:
-        """
-        Return the exact LinearSHAP explanation from the Version 4 pipeline.
-        """
+        """Return the selected predictor's explanation with its units and reference."""
         res = self.predict(features, top_factors_count=top_factors_count)
-        return {
+        explanation = {
             "status": res.get("status"),
             "top_contributing_factors": res.get("top_contributing_factors", []),
             "disclaimer": res.get("disclaimer"),
         }
+        for key in ("explanation_method", "explanation_units", "explanation_base_value",
+                    "explanation_output_value", "explanation_other_contribution"):
+            if key in res:
+                explanation[key] = res[key]
+        return explanation
 
 
 # Module-level singleton

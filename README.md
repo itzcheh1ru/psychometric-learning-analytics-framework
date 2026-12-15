@@ -103,6 +103,17 @@ Undergraduate survey collection is ongoing. The deployed Version 4 model was dev
 - The active metadata supplies the imputation medians and LinearSHAP background means. The binary-feature means are consistent with the 375-record cohort. The exact source split for these values and the imputation medians remains to be verified against the private reproducibility records.
 - High-Risk recall was 50.00% on the exposed holdout. The 20-input figures come from replaying browser-shaped payloads through inference. Student usability testing and independent validation remain separate pending activities.
 
+### Component 1 model integration and rollback
+
+| Architecture | Availability | Prediction and explanation |
+|---|---|---|
+| V4 thresholded Ridge and compatible thresholded regressors | The tracked V4 triplet is the default. Approved compatible candidates can use the existing artifact path overrides. | A continuous 1–5 score, a thresholded risk category, and calibrated class probabilities. Exact LinearSHAP contributions are in score points. |
+| Sigmoid-calibrated cumulative logistic | Explicit Flask testing instances only, using a private, checksummed software-fixture package. | An ordered risk category with calibrated class probabilities. Permutation SHAP contributions are in percentage points of High-Risk probability. The continuous score is `null`. |
+
+For local fixture verification, load the package with `OrdinalFixtureAdapter.from_package` and its trusted manifest SHA-256, then pass the adapter to `create_app("testing", component1_test_adapter=adapter)`. The displayed category follows the ordinal estimator's native decision. The probability bars use its calibrated probabilities. An ordinary app instance uses the default model loading path. The runtime Ridge loader rejects labelled fixture artifacts.
+
+To roll back an isolated fixture test, create a fresh app without the test adapter. To roll back an approved thresholded regression candidate, clear all three `COMPONENT1_*_PATH` overrides and restart the app. Future integration requires a matched artifact set, the existing questionnaire feature contract, model-specific score and explanation semantics, research approval, and independent participant-data validation. Fixture results verify software behavior only.
+
 ### Candidate workflow after data collection and approval
 
 1. Assign stable pseudonymous `study_id` values across all cohorts. Maintain a private historical roster of every previously examined respondent. Have the evaluation custodian keep the untouched 27-column assessment cohort and its one-column `study_id` roster separate from development. Use the [blank cohort template](component1_streamlit_v4/progress_evaluation/independent_cohort_template.csv) for reserved assessment records.
@@ -350,14 +361,14 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 
 ## Automated Test Suite
 
-The test suite covers shared application routes, security headers, Component 1 inference scenarios, LinearSHAP explanations, Component 3 longitudinal chart logic, and Component 4 retention analysis.
+The test suite covers shared application routes, security headers, Component 1 model isolation and rollback, probability validation, LinearSHAP and permutation SHAP, Component 3 longitudinal chart logic, and Component 4 retention analysis.
 
 ```bash
 # Run the complete Flask suite with isolated software fixtures
 .venv/bin/python -m pytest tests/ -v
 
-# Run targeted Component 1 regression, security & cohort validation suites
-.venv/bin/python -m pytest tests/test_component1_v4_scenarios.py tests/test_component1_v4_workflow.py tests/test_component1_validation_and_security.py -v
+# Run targeted Component 1 adapter and V4 workflow tests
+.venv/bin/python -m pytest tests/test_component1_adapter_integration.py tests/test_component1_ordinal_adapter.py tests/test_component1_v4_workflow.py -v
 
 # Run Component 3 longitudinal tests
 .venv/bin/python -m pytest tests/test_component3_longitudinal_charts.py -v
@@ -366,7 +377,7 @@ The test suite covers shared application routes, security headers, Component 1 i
 .venv/bin/python -m pytest tests/test_component4_retention.py -v
 ```
 
-The December 2026 integration run collected and passed all **288 tests** on macOS with Python 3.13.3. The suite includes 37 new cases for model display, Forms intake, cohort isolation, and candidate evaluation. The training and rollback regression fits only temporary software fixtures and checks restoration of the tracked V4 model.
+The Phase 5.1 full regression run on macOS with Python 3.13.3 passed all **304 tests**. The inference and rollback tests use software fixtures. The tracked V4 artifact checksums and sampled API responses matched their pre-integration references.
 
 ---
 

@@ -21,6 +21,12 @@ component1_bp = Blueprint("component1", __name__, url_prefix="/component1")
 api_component1_bp = Blueprint("api_component1", __name__, url_prefix="/api/component1")
 
 
+def _active_model_service():
+    if current_app.testing:
+        return current_app.extensions.get("component1_test_service", model_service)
+    return model_service
+
+
 # =========================================================================== #
 # UI Routes                                                                   #
 # =========================================================================== #
@@ -31,7 +37,7 @@ def index():
     """Render the assessment with the active model's display details."""
     return render_template(
         "components/component1.html",
-        model_display=model_service.get_display_details(),
+        model_display=_active_model_service().get_display_details(),
     )
 
 
@@ -48,7 +54,7 @@ def status():
         200 JSON – component, stage, model_trained, prediction_available,
                    explainability_available, champion_model, features_count
     """
-    return jsonify(model_service.get_status()), 200
+    return jsonify(_active_model_service().get_status()), 200
 
 
 @api_component1_bp.route("/validate-input", methods=["POST"])
@@ -82,7 +88,7 @@ def validate_input():
     return jsonify({
         "status":         "valid",
         "message":        "Prototype input validated successfully.",
-        "model_ready":    model_service.is_model_available(),
+        "model_ready":    _active_model_service().is_model_available(),
         "research_stage": "model_integrated",
         "validated_input": result.sanitized,
     }), 200
@@ -91,7 +97,7 @@ def validate_input():
 @api_component1_bp.route("/predict", methods=["POST"])
 def predict():
     """
-    Execute cognitive offloading risk prediction and LinearSHAP explanation.
+    Execute cognitive offloading risk prediction and a model-specific explanation.
 
     Accepts:
         JSON body with student habit responses (Likert scales 1-5, tools, academic field).
@@ -164,7 +170,7 @@ def predict():
                 "warnings_count": 1,
             }), 400
 
-        result = model_service.predict(inputs, top_factors_count=top_factors)
+        result = _active_model_service().predict(inputs, top_factors_count=top_factors)
 
         status_code = 400 if result.get("status") == "validation_error" else 200
         return jsonify(result), status_code

@@ -7,8 +7,11 @@
 {% endblock %}
 
 {% block content %}
+{% set ordinal_model = model_display and model_display.ordinal %}
 {% macro integration_status() -%}
-    {%- if model_display -%}
+    {%- if model_display and model_display.fixture_only -%}
+        Isolated software-fixture model
+    {%- elif model_display -%}
         Calibrated Model Integrated{% if model_display.version_label %} ({{ model_display.version_label }} Active){% endif %}
     {%- else -%}
         Currently unavailable
@@ -58,7 +61,11 @@
             </div>
 
             <p class="c1-intro-privacy">
+                {% if model_display and model_display.fixture_only %}
+                Isolated software-fixture assessment. Use demonstration inputs only.
+                {% else %}
                 For exploratory educational self-reflection only. Responses are not stored and do not constitute a psychological assessment or grading judgement.
+                {% endif %}
             </p>
 
             <!-- Collapsible Secondary Research & Demo Details -->
@@ -67,7 +74,12 @@
                     <summary class="c1-disclosure__summary">About &amp; Research Details</summary>
                     <div class="c1-disclosure__body">
                         <p>
-                            <strong>Explainable Cognitive Offloading Risk Prediction</strong> is Component 1 of SLIIT research project J26-DS-310. Your 20 responses map across 68 behavioral indicators and are evaluated using a calibrated ordinal Ridge regression pipeline with exact LinearSHAP feature attribution.
+                            <strong>Explainable Cognitive Offloading Risk Prediction</strong> is Component 1 of SLIIT research project J26-DS-310.
+                            {% if ordinal_model %}
+                            The fixture classifier uses the 20 assessment inputs to predict an ordered risk category. Permutation SHAP explains changes in High-Risk probability.
+                            {% else %}
+                            Your 20 responses map across 68 behavioral indicators and are evaluated using a calibrated ordinal Ridge regression pipeline with exact LinearSHAP feature attribution.
+                            {% endif %}
                         </p>
                         <dl class="c1-spec-list">
                             <div>
@@ -76,7 +88,9 @@
                             </div>
                             <div>
                                 <dt>Risk Scale</dt>
-                                {% if model_display %}
+                                {% if ordinal_model %}
+                                <dd>Ordered categories: Low, Medium, and High.</dd>
+                                {% elif model_display %}
                                 <dd>{{ '%.3f'|format(model_display.score_min) }} &ndash; {{ '%.3f'|format(model_display.score_max) }} (Low &le; {{ model_display.cut1_label }} &middot; Medium {{ medium_interval() }} &middot; High &gt; {{ model_display.cut2_label }})</dd>
                                 {% else %}
                                 <dd>Available when the prediction model is loaded.</dd>
@@ -94,12 +108,16 @@
                     <summary class="c1-disclosure__summary">Viva Demonstration Profiles</summary>
                     <div class="c1-disclosure__body">
                         <p class="c1-disclosure__hint">
+                            {% if ordinal_model %}
+                            Fill the 20 questions with a software demonstration profile.
+                            {% else %}
                             Pre-fill all 20 questions with calibrated sample profiles to verify Low, Medium, and High predictions during evaluation:
+                            {% endif %}
                         </p>
                         <div class="c1-demo-actions">
-                            <button type="button" class="c1-btn c1-btn--outline-sm" id="btnPresetLow">Low-Risk Sample</button>
-                            <button type="button" class="c1-btn c1-btn--outline-sm" id="btnPresetMed">Medium-Risk Sample</button>
-                            <button type="button" class="c1-btn c1-btn--outline-sm" id="btnPresetHigh">High-Risk Sample</button>
+                                <button type="button" class="c1-btn c1-btn--outline-sm" id="btnPresetLow">{{ 'Sample 1' if ordinal_model else 'Low-Risk Sample' }}</button>
+                                <button type="button" class="c1-btn c1-btn--outline-sm" id="btnPresetMed">{{ 'Sample 2' if ordinal_model else 'Medium-Risk Sample' }}</button>
+                                <button type="button" class="c1-btn c1-btn--outline-sm" id="btnPresetHigh">{{ 'Sample 3' if ordinal_model else 'High-Risk Sample' }}</button>
                             <button type="button" class="c1-btn c1-btn--ghost-sm" id="btnClearProfile">Reset</button>
                         </div>
                     </div>
@@ -656,7 +674,7 @@
             <!-- A. Main Result Header -->
             <header class="c1-res-hero">
                 <div class="c1-res-hero__main">
-                    <span class="c1-res-kicker">Your Cognitive Offloading Risk</span>
+                    <span class="c1-res-kicker">{{ 'Software-fixture prediction' if model_display and model_display.fixture_only else 'Your Cognitive Offloading Risk' }}</span>
                     <div class="c1-res-title-row">
                         <h1 id="resultsHeading" class="c1-res-category-title" tabindex="-1">Evaluating&hellip;</h1>
                         <span id="riskCategoryBadge" class="c1-tier-pill">Pending</span>
@@ -664,6 +682,7 @@
                     <p id="riskInterpretationSummary" class="c1-res-summary"></p>
                 </div>
 
+                {% if not ordinal_model %}
                 <div class="c1-res-score-tile">
                     <span class="c1-res-score-tile__label">Score</span>
                     <div class="c1-res-score-tile__num">
@@ -671,9 +690,19 @@
                         <span class="c1-res-score-tile__denom">/ 5.0</span>
                     </div>
                 </div>
+                {% endif %}
             </header>
 
-            {% if model_display %}
+            {% if ordinal_model %}
+            <section class="c1-res-section c1-scale-section" aria-labelledby="scaleHeading">
+                <h2 id="scaleHeading" class="c1-res-heading">Ordered Risk Categories</h2>
+                <ol class="c1-scale-bar c1-ordinal-scale" id="c1OrdinalRiskBands">
+                    <li class="c1-scale-seg c1-scale-seg--low" data-risk="low">Low</li>
+                    <li class="c1-scale-seg c1-scale-seg--med" data-risk="medium">Medium</li>
+                    <li class="c1-scale-seg c1-scale-seg--high" data-risk="high">High</li>
+                </ol>
+            </section>
+            {% elif model_display %}
             <!-- B. Meaningful Risk Scale Visualization -->
             <section class="c1-res-section c1-scale-section" aria-labelledby="scaleHeading">
                 <h2 id="scaleHeading" class="c1-res-heading">Where Your Score Falls</h2>
@@ -708,7 +737,7 @@
             <section class="c1-res-section" aria-labelledby="factorsHeading">
                 <h2 id="factorsHeading" class="c1-res-heading">Key Habits Shaping Your Result</h2>
                 <p class="c1-res-sub">
-                    Top study behaviors from your responses that increase or reduce predicted reliance.
+                    {{ 'Inputs with the largest signed contributions to the model’s High-Risk probability.' if ordinal_model else 'Top study behaviors from your responses that increase or reduce predicted reliance.' }}
                 </p>
 
                 <div class="c1-factors-columns">
@@ -756,18 +785,18 @@
                     <div class="c1-tech-grid">
                         <div class="c1-tech-block">
                             <h3 class="c1-tech-title">Category Probabilities</h3>
-                            <p class="c1-tech-desc">Calibrated likelihoods derived via predictive density integration around the continuous estimate.</p>
+                            <p class="c1-tech-desc">{{ 'Sigmoid-calibrated probabilities for the ordered categories. The displayed category follows the ordinal model’s decision before calibration.' if ordinal_model else 'Calibrated likelihoods derived via predictive density integration around the continuous estimate.' }}</p>
                             <div class="c1-prob-rows">
                                 <div class="c1-prob-row">
-                                    <div class="c1-prob-meta"><span>Low Risk{% if model_display %} (&le; {{ model_display.cut1_label }}){% endif %}</span><strong id="probValLow">0.0%</strong></div>
+                                    <div class="c1-prob-meta"><span>Low Risk{% if model_display and not ordinal_model %} (&le; {{ model_display.cut1_label }}){% endif %}</span><strong id="probValLow">0.0%</strong></div>
                                     <div class="c1-prob-track"><div id="probBarLow" class="c1-prob-fill c1-prob-fill--low"></div></div>
                                 </div>
                                 <div class="c1-prob-row">
-                                    <div class="c1-prob-meta"><span>Medium Risk{% if model_display %} ({{ medium_interval() }}){% endif %}</span><strong id="probValMed">0.0%</strong></div>
+                                    <div class="c1-prob-meta"><span>Medium Risk{% if model_display and not ordinal_model %} ({{ medium_interval() }}){% endif %}</span><strong id="probValMed">0.0%</strong></div>
                                     <div class="c1-prob-track"><div id="probBarMed" class="c1-prob-fill c1-prob-fill--med"></div></div>
                                 </div>
                                 <div class="c1-prob-row">
-                                    <div class="c1-prob-meta"><span>High Risk{% if model_display %} (&gt; {{ model_display.cut2_label }}){% endif %}</span><strong id="probValHigh">0.0%</strong></div>
+                                    <div class="c1-prob-meta"><span>High Risk{% if model_display and not ordinal_model %} (&gt; {{ model_display.cut2_label }}){% endif %}</span><strong id="probValHigh">0.0%</strong></div>
                                     <div class="c1-prob-track"><div id="probBarHigh" class="c1-prob-fill c1-prob-fill--high"></div></div>
                                 </div>
                             </div>
@@ -782,22 +811,29 @@
                                 </div>
                                 <div>
                                     <dt>Estimator</dt>
-                                    <dd id="c1ModelArchVal">Thresholded Ridge Regressor (Ordinal)</dd>
+                                    <dd id="c1ModelArchVal">{{ model_display.estimator if ordinal_model else 'Thresholded Ridge Regressor (Ordinal)' }}</dd>
                                 </div>
+                                {% if not ordinal_model %}
                                 <div>
                                     <dt>Raw / Bounded Score</dt>
                                     <dd id="c1RawScoreVal">&mdash;</dd>
                                 </div>
+                                {% endif %}
                                 <div>
                                     <dt>Explainability Method</dt>
+                                    {% if ordinal_model %}
+                                    <dd>Permutation SHAP for calibrated High-Risk probability</dd>
+                                    {% else %}
                                     <dd>Exact LinearSHAP (&phi;<sub>j</sub> = &beta;<sub>j</sub>(x<sub>j</sub> &minus; x&#772;<sub>j</sub>)) over 68 predictors</dd>
+                                    {% endif %}
                                 </div>
                             </dl>
                         </div>
                     </div>
 
-                    <h3 class="c1-tech-title">Detailed LinearSHAP Contributions</h3>
-                    <div class="c1-table-scroll" role="region" aria-label="Detailed LinearSHAP feature contributions" tabindex="0">
+                    <h3 class="c1-tech-title">{{ 'Detailed Permutation SHAP Contributions' if ordinal_model else 'Detailed LinearSHAP Contributions' }}</h3>
+                    {% if ordinal_model %}<p class="c1-tech-desc" id="c1OrdinalExplanationSummary"></p>{% endif %}
+                    <div class="c1-table-scroll" role="region" aria-label="{{ 'Detailed permutation SHAP feature contributions' if ordinal_model else 'Detailed LinearSHAP feature contributions' }}" tabindex="0">
                         <table class="c1-tech-table">
                             <caption>Top contributing features ranked by absolute impact magnitude</caption>
                             <thead>
@@ -806,7 +842,7 @@
                                     <th scope="col">Feature Key</th>
                                     <th scope="col">Input Value</th>
                                     <th scope="col">Direction</th>
-                                    <th scope="col">SHAP (&phi;<sub>j</sub>)</th>
+                                    <th scope="col">{% if ordinal_model %}SHAP (percentage points){% else %}SHAP (&phi;<sub>j</sub>){% endif %}</th>
                                 </tr>
                             </thead>
                             <tbody id="c1ShapTableBody"></tbody>

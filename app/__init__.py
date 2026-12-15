@@ -11,16 +11,20 @@ from flask import Flask, jsonify, render_template, request
 from app.config import CONFIG_MAP, DevelopmentConfig
 
 
-def create_app(config_name: str | None = None) -> Flask:
+def create_app(config_name: str | None = None, *, component1_test_adapter=None) -> Flask:
     """
     Create and configure the Flask application instance.
 
     Args:
         config_name: Optional configuration name ('development', 'testing', 'production').
+        component1_test_adapter: Explicit local predictor for an isolated testing app.
 
     Returns:
         Flask: Configured application instance.
     """
+    if component1_test_adapter is not None and config_name != "testing":
+        raise ValueError("The Component 1 test adapter requires explicit testing configuration.")
+
     app = Flask(__name__)
 
     # Load configuration
@@ -28,6 +32,12 @@ def create_app(config_name: str | None = None) -> Flask:
         config_name = os.environ.get("FLASK_ENV", "development").lower()
     config_class = CONFIG_MAP.get(config_name, DevelopmentConfig)
     app.config.from_object(config_class)
+    if component1_test_adapter is not None:
+        from app.services.cognitive_offloading.model_service import CognitiveOffloadingModelService
+
+        app.extensions["component1_test_service"] = CognitiveOffloadingModelService.for_test_adapter(
+            component1_test_adapter
+        )
 
     # ------------------------------------------------------------------ #
     # Register blueprints                                                  #

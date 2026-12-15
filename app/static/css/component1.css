@@ -1376,6 +1376,20 @@ fieldset.c1-fieldset {
     color: var(--c1-high-ink);
 }
 
+.c1-ordinal-scale {
+    margin: 0;
+    padding: 0;
+}
+
+.c1-ordinal-scale .c1-scale-seg {
+    flex: 1;
+}
+
+.c1-ordinal-scale [aria-current="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+
 .c1-scale-ticks {
     position: relative;
     height: 1.25rem;
