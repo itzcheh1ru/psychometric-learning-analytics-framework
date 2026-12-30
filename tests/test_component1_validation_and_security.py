@@ -19,6 +19,7 @@ Regression, schema, security, and independent cohort evaluator tests for Compone
 import csv
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -43,12 +44,15 @@ from app.services.cognitive_offloading.integration_service import (  # noqa: E40
     Component1IntegrationServiceV4,
 )
 from app.services.cognitive_offloading.model_service import model_service  # noqa: E402
+from component1_streamlit_v4.scripts.cohort_provenance import (  # noqa: E402
+    DIGEST_ALGORITHM, STUDY_ID_NORMALIZATION, cohort_key_id, file_sha256, study_id_digests,
+)
 from evaluate_independent_cohort import (  # noqa: E402
     SECTION_E_REFERENCE_KEYS,
     UI_PREDICTOR_KEYS,
     evaluate_cohort_dataframe,
 )
-from run_final_training_pipeline import run_final_training_workflow  # noqa: E402
+from run_final_training_pipeline import BASELINE_PATHS, run_final_training_workflow  # noqa: E402
 
 
 def _sample_ui_payload(**overrides):
@@ -408,49 +412,85 @@ def test_api_returns_503_when_model_unavailable_and_blocks_oversized_keys(client
 
 def test_future_training_pipeline_and_env_model_swap_with_rollback(tmp_path, monkeypatch, client):
     """
-    Verify run_final_training_workflow() handles arbitrary cohort sizes (N != 375),
-    removes duplicates cleanly, prevents split leakage, exports compatible artifacts,
-    supports zero-code env swap, and cleanly rolls back to Version 4.
+    Verify model selection with isolated software fixtures, staged deployment and
+    rollback, and a reservation with no accessible participant response file.
     """
     v4_meta_path = REPO_ROOT / "models" / "pipeline_metadata_v4.json"
     v4_meta = json.loads(v4_meta_path.read_text(encoding="utf-8"))
     feature_cols = v4_meta["feature_names"]
     medians = v4_meta["reference_medians"]
 
-    # Build N=45 synthetic test fixture dataset + 2 exact duplicate rows (software test fixture only)
+    # Only software test fixtures are written. No participant response paths are available to the runner.
     rng = np.random.default_rng(7)
     rows = []
     for i in range(45):
         tier = i % 3
         row = {col: float(medians[col]) for col in feature_cols}
+        row["study_id"] = f"fixture-development-{i:03d}"
+        row["consent"] = "I agree to participate"
         row["Q20_task_delegation_freq"] = float([1, 3, 5][tier])
         row["Q1_direct_use_freq"] = float([1, 3, 5][tier])
         row["Q8_complete_without_ai"] = float([5, 3, 1][tier])
         row["ai_usage_freq"] = float([1, 2, 4][tier])
         row["idx_delegation_intensity"] = row["ai_usage_freq"] * row["Q20_task_delegation_freq"]
         row["idx_passive_adoption"] = row["Q1_direct_use_freq"] * (6.0 - row["Q22_effort_on_ai_answers"])
+        row["Q2_verify_info"] = float(2 if i < 25 else 5)
         row["co_score"] = float(np.clip([2.0, 3.1, 4.2][tier] + rng.normal(0.0, 0.15), 1.0, 5.0))
         if i == 0:
-            row["Q2_verify_info"] = np.nan  # test post-split imputation
+            row["Q2_verify_info"] = np.nan  # exercise fold-local training imputation
         rows.append(row)
-    rows.append(dict(rows[1]))  # duplicate row
-    fixture_csv = tmp_path / "synthetic_fixture_cohort.csv"
-    pd.DataFrame(rows).to_csv(fixture_csv, index=False)
+    fixture_csv = tmp_path / "new_software_fixture.csv"
+    historical_csv = tmp_path / "historical_software_fixture.csv"
+    pd.DataFrame(rows[9:]).to_csv(fixture_csv, index=False)
+    pd.DataFrame(rows[:9]).to_csv(historical_csv, index=False)
+    roster = tmp_path / "historical_roster_fixture.csv"
+    historical_ids = [row["study_id"] for row in rows[:9]] + ["fixture-not-used-in-fitting"]
+    roster.write_text("study_id\n" + "\n".join(historical_ids) + "\n", encoding="utf-8")
+    key = b"software fixture key only; never use for participant data"
+    key_file = tmp_path / "fixture_key.bin"
+    key_file.write_bytes(key)
+    reservation = tmp_path / "reserved_membership_fixture.json"
+    reservation.write_text(json.dumps({
+        "manifest_version": 1, "cohort_type": "reserved_final_evaluation", "untouched_cohort_confirmed": True,
+        "manifest_created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "cohort_key_id": cohort_key_id(key), "digest_algorithm": DIGEST_ALGORITHM,
+        "study_id_normalization": STUDY_ID_NORMALIZATION,
+        "reserved_participant_digests": study_id_digests(["fixture-reserved-001"], key),
+        "cohort_sha256": "a" * 64,
+        "baseline_artifact_sha256": {name: file_sha256(path) for name, path in BASELINE_PATHS.items()},
+    }), encoding="utf-8")
 
     out_dir = tmp_path / "candidate_v5"
     summary = run_final_training_workflow(
         input_path=fixture_csv,
         output_dir=out_dir,
+        historical_roster=roster,
+        historical_development=historical_csv,
+        cohort_key_file=key_file,
+        reservation_manifest=reservation,
         version_tag="test_v5",
-        test_size=0.20,
         random_state=42,
         thresholds_mode="preserve-v4",
         min_samples=30,
     )
-    assert summary["preprocessing_audit"]["n_raw_rows"] == 46
-    assert summary["preprocessing_audit"]["n_duplicates_removed"] == 1
-    assert summary["untouched_test_full_metrics"]["n_test"] == 9  # 20% of 45, not hardcoded 75
-    assert summary["comparison_vs_v4_baseline"]["new_candidate"]["n_total"] == 45
+    assert summary["development_record_count"] == 45
+    assert summary["evaluation_status"] == "reserved_evaluation_pending"
+    selected = summary["selected_candidate"]
+    eligible = [row for row in summary["train_only_cv_benchmark"] if row["eligible_for_export"]]
+    assert len(eligible) > 1
+    assert selected["cv_macro_f1_mean"] == max(row["cv_macro_f1_mean"] for row in eligible)
+    artifacts = summary["generated_artifacts"]
+    manifest = json.loads(Path(artifacts["development_manifest"]).read_text(encoding="utf-8"))
+    assert manifest["reservation_manifest_sha256"] == file_sha256(reservation)
+    assert set(manifest["development_digests"]) == set(study_id_digests([row["study_id"] for row in rows], key))
+    assert set(manifest["historically_examined_digests"]) == set(study_id_digests(historical_ids, key))
+    metadata = json.loads(Path(artifacts["metadata"]).read_text(encoding="utf-8"))
+    assert metadata["selected_ridge_alpha"] == selected["alpha"]
+    observed_verification = pd.Series([row["Q2_verify_info"] for row in rows])
+    assert metadata["reference_medians"]["Q2_verify_info"] == observed_verification.median()
+    assert metadata["reference_means"]["Q2_verify_info"] == pytest.approx(
+        observed_verification.fillna(observed_verification.median()).mean()
+    )
 
     # Verify zero-code env swap updates /api/component1/status cleanly & predicts, then roll back to V4
     try:
@@ -460,7 +500,8 @@ def test_future_training_pipeline_and_env_model_swap_with_rollback(tmp_path, mon
         assert model_service.reload_model() is True
         st = client.get("/api/component1/status").get_json()
         assert st["version"] == "test_v5"
-        assert st["data_collection"] == "completed"
+        assert st["data_collection"] == "candidate_staged"
+        assert st["preliminary_model"] is True
         pred_resp = client.post("/api/component1/predict", json={"user_inputs": _sample_ui_payload()})
         assert pred_resp.status_code == 200
     finally:

@@ -1,0 +1,180 @@
+"""V5 research mode contracts. No fitting, participant records or private binaries in Git."""
+import math
+import os
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scipy.stats import norm
+
+from app import create_app
+from app.services.cognitive_offloading import v5_adapter
+from app.services.cognitive_offloading.v5_adapter import FEATURES, LABELS, V5ResearchAdapter
+from component1_streamlit_v4.scripts.anonymous_v5.features import INPUT_KEYS
+from run_component1_v5_demo import create_demo_app
+
+
+API = "/api/component1/predict"
+
+
+@pytest.fixture(scope="module")
+def package():
+    value = os.getenv("COMPONENT1_V5_TEST_PACKAGE")
+    if not value:
+        pytest.skip("Supply the private, frozen V5 package to exercise the full local demo")
+    return Path(value)
+
+
+@pytest.fixture(scope="module")
+def demo(package):
+    return create_demo_app(package)
+
+
+@pytest.fixture
+def answers():
+    # The existing Medium demonstration profile.
+    return {
+        **dict.fromkeys(INPUT_KEYS, 3),
+        "degree_field": "Computing_IT", "academic_year": 2, "age_group": 2,
+        "ai_usage_freq": 2, "tools_used": ["ChatGPT", "Google Gemini"],
+        "tasks_delegated": ["Explaining concepts", "Summarising materials"],
+    }
+
+
+def test_production_refuses_demo_before_loading(monkeypatch, tmp_path):
+    monkeypatch.setenv("FLASK_ENV", "production")
+    with pytest.raises(RuntimeError, match="local development"):
+        create_demo_app(tmp_path)
+    assert "component1_v5_demo" not in create_app("production").extensions
+
+
+def test_untrusted_checksums_do_not_enable_deserialization(tmp_path, monkeypatch):
+    monkeypatch.setattr(v5_adapter.joblib, "load", lambda *_: pytest.fail("Unverified pickle"))
+    (tmp_path / "candidate_manifest.json").write_text("{}")
+    (tmp_path / "candidate.joblib").write_bytes(b"invalid")
+    with pytest.raises(ValueError, match="checksum"):
+        V5ResearchAdapter.from_package(tmp_path)
+    with pytest.raises(ValueError, match="directory"):
+        V5ResearchAdapter.from_package(tmp_path / "missing")
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(ValueError, match="regular"):
+        V5ResearchAdapter.from_package(empty)
+
+
+def test_mismatched_model_rejected_before_joblib(package, tmp_path, monkeypatch):
+    (tmp_path / "candidate_manifest.json").write_bytes((package / "candidate_manifest.json").read_bytes())
+    (tmp_path / "candidate.joblib").write_bytes(b"not the selected model")
+    monkeypatch.setattr(v5_adapter.joblib, "load", lambda *_: pytest.fail("Unverified pickle"))
+    with pytest.raises(ValueError, match="checksum mismatch for candidate.joblib"):
+        V5ResearchAdapter.from_package(tmp_path)
+    link = tmp_path / "alias"
+    link.symlink_to(package, target_is_directory=True)
+    with pytest.raises(ValueError, match="directory"):
+        V5ResearchAdapter.from_package(link)
+
+
+@pytest.mark.parametrize("score, expected", [
+    (2.667, "Low"), (math.nextafter(2.667, 4), "Medium"),
+    (3.5, "Medium"), (math.nextafter(3.5, 4), "High"),
+])
+def test_unrounded_thresholds_and_residual_probabilities(score, expected):
+    adapter = V5ResearchAdapter(None, .62)
+    label, p = adapter._decision(score)
+    assert label == expected
+    lo, hi = norm.cdf([2.667, 3.5], loc=score, scale=.62)
+    assert p == pytest.approx(dict(low=lo, medium=hi-lo, high=1-hi))
+    assert sum(p.values()) == pytest.approx(1)
+    assert all(0 <= v <= 1 for v in p.values())
+
+
+def test_no_default_or_production_switch(demo, answers):
+    service = demo.extensions["component1_v5_demo"]
+    assert service.reload_model() and not demo.debug and not demo.testing
+    assert service.get_status()["production_activation"] is False
+    for config in ("production", "development", "testing"):
+        client = create_app(config).test_client()
+        assert client.get("/api/component1/status").json["features_count"] == 68
+        assert "research_demo" not in client.post(API, json=answers).json
+    assert demo.test_client().get("/api/component1/status").json["features_count"] == 44
+
+
+def test_demo_is_local_only(demo, answers):
+    client = demo.test_client()
+    assert client.get("/component1/", base_url="http://example.org").status_code == 400
+    assert client.get("/component1/", environ_overrides={"REMOTE_ADDR": "192.0.2.21"}).status_code == 403
+    assert client.post(API, json=answers, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert client.get("/api/component1/status", headers={"X-Forwarded-For": "127.0.0.1"}).status_code == 403
+
+
+def test_same_questionnaire_and_exploratory_disclosure(demo):
+    v4 = create_app("testing").test_client().get("/component1/").get_data(as_text=True)
+    v5 = demo.test_client().get("/component1/").get_data(as_text=True)
+    assert v4.split("<form", 1)[1].split("</form>")[0] == v5.split("<form", 1)[1].split("</form>")[0]
+    assert all(t in v5 for t in ("V5 research demo", "57.18%", "53.99%", "44 features",
+                                 "No independent validation", "SHAP (score points)"))
+    assert "V5 research demo" not in v4 and "68 predictors" not in v5
+
+
+@pytest.mark.parametrize("change", [
+    {"age_group": 0}, {"academic_year": 7}, {"ai_usage_freq": 5}, {"Q2_verify_info": True},
+    {"Q3_compare_sources": 1.5}, {"Q4_check_accuracy": None}, {"tools_used": []},
+    {"tools_used": ["ChatGPT", "ChatGPT"]}, {"tasks_delegated": "Writing assignments"},
+    {"degree_field": "PRIVATE_VALUE"}, {"Q10_rely_memory": 5}, {"co_score": 2},
+])
+def test_invalid_or_leaking_inputs_are_rejected(demo, answers, change):
+    r = demo.test_client().post(API, json={"user_inputs": {**answers, **change}})
+    assert r.status_code == 400 and r.json["predicted_category"] is None
+    assert b"PRIVATE_VALUE" not in r.data
+
+
+def test_missing_inputs_and_request_metadata(demo, answers):
+    client = demo.test_client()
+    missing = answers.copy()
+    missing.pop("tools_used")
+    for payload in [[], {}, missing, {"user_inputs": answers, "co_score": 3},
+                    *[dict(user_inputs=answers, top_factors_count=x) for x in (True, 0, 45, "5")]]:
+        assert client.post(API, json=payload).status_code == 400
+    assert client.post(API, data="{", content_type="application/json").status_code == 400
+
+
+def test_model_and_all_factor_contributions(package, demo, answers):
+    adapter = V5ResearchAdapter.from_package(package)
+    frame = adapter.transform_inputs(answers)
+    assert tuple(frame.columns) == FEATURES and len(FEATURES) == 44
+    assert all(name in LABELS and LABELS[name] != name for name in FEATURES)
+    np.testing.assert_allclose(frame.iloc[0, -3:], [.5, .5, .5])
+    score = float(adapter.model.predict(frame)[0])
+    assert score == pytest.approx(2.765984511802637)
+    full = demo.test_client().post(API, json=dict(answers, top_factors_count=44)).json
+    assert full["raw_regression_score"] == pytest.approx(score)
+    assert full["predicted_category"] == "Medium" and full["continuous_risk_score"] == score
+    assert full["confidence"] == full["probabilities"]["medium"]
+    assert full["explanation_units"] == "continuous_score_points"
+    assert full["explanation_other_contribution"] == 0
+    actual = {t["feature_name"]: t["linear_shap_contribution"] for t in full["top_contributing_factors"]}
+    scaler = adapter.model["scale"]
+    expected = (frame.to_numpy()[0] - scaler.mean_) * adapter.model["model"].coef_ / scaler.scale_
+    np.testing.assert_allclose([actual[k] for k in FEATURES], expected, atol=1e-13, rtol=0)
+    assert min(actual.values()) < 0 < max(actual.values())
+    res = demo.test_client().post(API, json={"user_inputs": answers})
+    assert res.status_code == 200 and "no-store" in res.headers["Cache-Control"]
+    explanation = res.json
+    assert explanation["top_contributing_factors"] == full["top_contributing_factors"][:5]
+    shown = sum(f["linear_shap_contribution"] for f in explanation["top_contributing_factors"])
+    total = explanation["explanation_base_value"] + shown + explanation["explanation_other_contribution"]
+    assert total == pytest.approx(score, abs=1e-12)
+
+
+def test_score_clipping_preserves_explanation_and_warns(demo, answers):
+    high = dict(answers, academic_year=6, ai_usage_freq=4, ai_time_per_week=5,
+                Q20_task_delegation_freq=5, Q1_direct_use_freq=5, Q22_effort_on_ai_answers=1,
+                Q30_trust_accuracy=5, Q33_trust_appropriate_support=5)
+    for key in INPUT_KEYS[10:18]:
+        high[key] = 1
+    d = demo.test_client().post(API, json=high).json
+    assert d["predicted_category"] == "High" and d["continuous_risk_score"] <= 5
+    assert d["explanation_output_value"] == d["raw_regression_score"]
+    assert any("Postgraduate" in msg for msg in d["warnings"])
+    assert d["raw_regression_score"] > 5
+    assert d["continuous_risk_score"] == 5 and d["warnings_count"] == 2

@@ -1357,23 +1357,37 @@ fieldset.c1-fieldset {
 }
 
 .c1-scale-seg--low {
-    width: 41.7%;
+    width: var(--c1-risk-cut-low);
     background-color: var(--c1-low-bg);
     color: var(--c1-low-ink);
     border-inline-end: 1px solid var(--c1-low-border);
 }
 
 .c1-scale-seg--med {
-    width: 20.8%;
+    width: calc(var(--c1-risk-cut-high) - var(--c1-risk-cut-low));
     background-color: var(--c1-med-bg);
     color: var(--c1-med-ink);
     border-inline-end: 1px solid var(--c1-med-border);
 }
 
 .c1-scale-seg--high {
-    width: 37.5%;
+    width: calc(100% - var(--c1-risk-cut-high));
     background-color: var(--c1-high-bg);
     color: var(--c1-high-ink);
+}
+
+.c1-ordinal-scale {
+    margin: 0;
+    padding: 0;
+}
+
+.c1-ordinal-scale .c1-scale-seg {
+    flex: 1;
+}
+
+.c1-ordinal-scale [aria-current="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
 }
 
 .c1-scale-ticks {
@@ -1397,11 +1411,11 @@ fieldset.c1-fieldset {
 }
 
 .c1-tick--cut1 {
-    left: 41.7%;
+    left: var(--c1-risk-cut-low);
 }
 
 .c1-tick--cut2 {
-    left: 62.5%;
+    left: var(--c1-risk-cut-high);
 }
 
 .c1-tick--end {
@@ -1712,6 +1726,20 @@ fieldset.c1-fieldset {
     background-color: var(--c1-surface-hover);
     padding: 0.1rem 0.3rem;
     border-radius: 3px;
+}
+
+/* Keep all five columns visible on desktop, including long V5 feature keys. */
+.c1-tech-table--v5 th {
+    white-space: normal;
+}
+
+.c1-tech-table--v5 code {
+    overflow-wrap: anywhere;
+}
+
+.c1-tech-table--v5 td:nth-child(2) {
+    min-width: 8rem;
+    max-width: 13rem;
 }
 
 .c1-disclaimer-box {

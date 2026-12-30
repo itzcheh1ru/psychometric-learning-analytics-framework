@@ -1,0 +1,5 @@
+# Preserve the bytes checked by the Component 1 research manifests on every OS.
+component1_streamlit_v4/scripts/anonymous_v5/*.py text eol=lf
+models/pipeline_metadata_v4.json text eol=lf
+models/thresholded_ridge_v4.joblib binary
+models/continuous_regressor_v4.joblib binary

@@ -28,6 +28,11 @@ ENV/
 !.env.example
 *.env
 secrets.py
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
 
 # ---------- Flask / Application ----------
 instance/
@@ -41,6 +46,45 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# Component 1 private workspaces and accidental copies of study files
+Phase 2 - Private Preparation/
+V5 Approved/
+V6 Targeted Evaluation/
+Component 1 - Technical Fixture Experiment/
+Component 1 - V5 Website Verification/
+Generative AI Usage and AI-Assisted Learning Behaviour Among Undergraduate Students*.xlsx
+raw_data.xlsx
+cleaned_dataset_v4.csv
+browser_20_development.csv
+full_68_development.csv
+browser_projection_review.csv
+development_manifest.json
+eligibility_and_duplication_review.csv
+data_exclusion_and_review_log.csv
+submission_cohorts.csv
+faculty_mapping.csv
+forms_reconciliation_*.json
+training_authorization.json
+authorization.json
+outcome_approval.json
+preprocessing_approval.json
+supervisor_decision_*
+supervisor_approval*
+supervisor_correspondence*
+binding_verification.json
+WhatsApp Image *
+WhatsApp Chat *
+cohort_key.*
+cohort-key.*
+candidate.joblib
+candidate_manifest.json
+nested_cv_report.json
+shap_report.json
+individual_shap.csv
+tabpfn*.ckpt
+**/anonymous_v5/**/*.ckpt
+**/anonymous_v5/**/checkpoints/
 
 # ---------- Jupyter / Notebooks ----------
 .ipynb_checkpoints/
