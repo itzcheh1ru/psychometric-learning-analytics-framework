@@ -8,8 +8,11 @@
 
 {% block content %}
 {% set ordinal_model = model_display and model_display.ordinal %}
+{% set research_demo = model_display and model_display.research_demo|default(false) %}
 {% macro integration_status() -%}
-    {%- if model_display and model_display.fixture_only -%}
+    {%- if research_demo -%}
+        {{ model_display.version_label }} · Internal validation only
+    {%- elif model_display and model_display.fixture_only -%}
         Isolated software-fixture model
     {%- elif model_display -%}
         Calibrated Model Integrated{% if model_display.version_label %} ({{ model_display.version_label }} Active){% endif %}
@@ -18,7 +21,7 @@
     {%- endif -%}
 {%- endmacro %}
 {% macro medium_interval() -%}
-    {%- if model_display.medium_v4_lower -%}
+    {%- if model_display.medium_v4_lower and not research_demo -%}
         {{ model_display.medium_v4_lower }}&ndash;{{ model_display.cut2_label }}
     {%- else -%}
         {{ model_display.cut1_label }} &lt; score &le; {{ model_display.cut2_label }}
@@ -61,7 +64,10 @@
             </div>
 
             <p class="c1-intro-privacy">
-                {% if model_display and model_display.fixture_only %}
+                {% if research_demo %}
+                <strong>{{ model_display.version_label }}</strong> · Exploratory prototype for demonstration only.
+                Internal validation only. No independent validation or approval for student assessment.
+                {% elif model_display and model_display.fixture_only %}
                 Isolated software-fixture assessment. Use demonstration inputs only.
                 {% else %}
                 For exploratory educational self-reflection only. Responses are not stored and do not constitute a psychological assessment or grading judgement.
@@ -77,6 +83,9 @@
                             <strong>Explainable Cognitive Offloading Risk Prediction</strong> is Component 1 of SLIIT research project J26-DS-310.
                             {% if ordinal_model %}
                             The fixture classifier uses the 20 assessment inputs to predict an ordered risk category. Permutation SHAP explains changes in High-Risk probability.
+                            {% elif research_demo %}
+                            V5 uses {{ model_display.features_count }} features from the 20 answers to estimate a score with Ridge regression.
+                            Linear SHAP explains how each feature contributes to that score.
                             {% else %}
                             Your 20 responses map across 68 behavioral indicators and are evaluated using a calibrated ordinal Ridge regression pipeline with exact LinearSHAP feature attribution.
                             {% endif %}
@@ -86,6 +95,13 @@
                                 <dt>Model Status</dt>
                                 <dd>{{ integration_status() }}</dd>
                             </div>
+                            {% if research_demo %}
+                            <div>
+                                <dt>Internal Accuracy</dt>
+                                <dd>On 376 submissions, the selected Ridge model family reached 57.18% accuracy.
+                                    The full model-selection process reached 53.99% in nested cross-validation.</dd>
+                            </div>
+                            {% endif %}
                             <div>
                                 <dt>Risk Scale</dt>
                                 {% if ordinal_model %}
@@ -110,6 +126,8 @@
                         <p class="c1-disclosure__hint">
                             {% if ordinal_model %}
                             Fill the 20 questions with a software demonstration profile.
+                            {% elif research_demo %}
+                            Use a sample profile to explore each risk category. These examples demonstrate the interface only.
                             {% else %}
                             Pre-fill all 20 questions with calibrated sample profiles to verify Low, Medium, and High predictions during evaluation:
                             {% endif %}
@@ -133,6 +151,7 @@
         <div class="c1-wizard-topbar">
             <div class="c1-wizard-topbar__row">
                 <button type="button" class="c1-text-btn" id="btnBackToIntro">&larr; Overview</button>
+                {% if research_demo %}<span class="c1-answered-counter">V5 demo</span>{% endif %}
                 <span class="c1-answered-counter" id="c1AnsweredCounter" aria-live="polite">0 of 20 answered</span>
             </div>
 
@@ -674,7 +693,7 @@
             <!-- A. Main Result Header -->
             <header class="c1-res-hero">
                 <div class="c1-res-hero__main">
-                    <span class="c1-res-kicker">{{ 'Software-fixture prediction' if model_display and model_display.fixture_only else 'Your Cognitive Offloading Risk' }}</span>
+                    <span class="c1-res-kicker">{% if research_demo %}{{ integration_status() }}{% else %}{{ 'Software-fixture prediction' if model_display and model_display.fixture_only else 'Your Cognitive Offloading Risk' }}{% endif %}</span>
                     <div class="c1-res-title-row">
                         <h1 id="resultsHeading" class="c1-res-category-title" tabindex="-1">Evaluating&hellip;</h1>
                         <span id="riskCategoryBadge" class="c1-tier-pill">Pending</span>
@@ -735,9 +754,14 @@
 
             <!-- C. Main Influencing Factors -->
             <section class="c1-res-section" aria-labelledby="factorsHeading">
-                <h2 id="factorsHeading" class="c1-res-heading">Key Habits Shaping Your Result</h2>
+                <h2 id="factorsHeading" class="c1-res-heading">{{ 'Factors in the Predicted Score' if research_demo else 'Key Habits Shaping Your Result' }}</h2>
                 <p class="c1-res-sub">
+                    {% if research_demo %}
+                    Signed values show how many score points each factor adds or subtracts relative to the model baseline.
+                    Related factors can share information. These contributions do not establish cause and effect.
+                    {% else %}
                     {{ 'Inputs with the largest signed contributions to the model’s High-Risk probability.' if ordinal_model else 'Top study behaviors from your responses that increase or reduce predicted reliance.' }}
+                    {% endif %}
                 </p>
 
                 <div class="c1-factors-columns">
@@ -785,7 +809,14 @@
                     <div class="c1-tech-grid">
                         <div class="c1-tech-block">
                             <h3 class="c1-tech-title">Category Probabilities</h3>
-                            <p class="c1-tech-desc">{{ 'Sigmoid-calibrated probabilities for the ordered categories. The displayed category follows the ordinal model’s decision before calibration.' if ordinal_model else 'Calibrated likelihoods derived via predictive density integration around the continuous estimate.' }}</p>
+                            <p class="c1-tech-desc">
+                                {% if research_demo %}
+                                These estimates use the model’s prediction errors during internal validation.
+                                The unrounded score determines the category, which can differ from the most probable category.
+                                {% else %}
+                                {{ 'Sigmoid-calibrated probabilities for the ordered categories. The displayed category follows the ordinal model’s decision before calibration.' if ordinal_model else 'Calibrated likelihoods derived via predictive density integration around the continuous estimate.' }}
+                                {% endif %}
+                            </p>
                             <div class="c1-prob-rows">
                                 <div class="c1-prob-row">
                                     <div class="c1-prob-meta"><span>Low Risk{% if model_display and not ordinal_model %} (&le; {{ model_display.cut1_label }}){% endif %}</span><strong id="probValLow">0.0%</strong></div>
@@ -811,7 +842,7 @@
                                 </div>
                                 <div>
                                     <dt>Estimator</dt>
-                                    <dd id="c1ModelArchVal">{{ model_display.estimator if ordinal_model else 'Thresholded Ridge Regressor (Ordinal)' }}</dd>
+                                    <dd id="c1ModelArchVal">{{ model_display.estimator if ordinal_model or research_demo else 'Thresholded Ridge Regressor (Ordinal)' }}</dd>
                                 </div>
                                 {% if not ordinal_model %}
                                 <div>
@@ -823,6 +854,8 @@
                                     <dt>Explainability Method</dt>
                                     {% if ordinal_model %}
                                     <dd>Permutation SHAP for calibrated High-Risk probability</dd>
+                                    {% elif research_demo %}
+                                    <dd>Exact Linear SHAP for {{ model_display.features_count }} standardized predictors in continuous score points</dd>
                                     {% else %}
                                     <dd>Exact LinearSHAP (&phi;<sub>j</sub> = &beta;<sub>j</sub>(x<sub>j</sub> &minus; x&#772;<sub>j</sub>)) over 68 predictors</dd>
                                     {% endif %}
@@ -833,8 +866,9 @@
 
                     <h3 class="c1-tech-title">{{ 'Detailed Permutation SHAP Contributions' if ordinal_model else 'Detailed LinearSHAP Contributions' }}</h3>
                     {% if ordinal_model %}<p class="c1-tech-desc" id="c1OrdinalExplanationSummary"></p>{% endif %}
+                    {% if research_demo %}<p class="c1-tech-desc" id="c1RidgeExplanationSummary"></p>{% endif %}
                     <div class="c1-table-scroll" role="region" aria-label="{{ 'Detailed permutation SHAP feature contributions' if ordinal_model else 'Detailed LinearSHAP feature contributions' }}" tabindex="0">
-                        <table class="c1-tech-table">
+                        <table class="c1-tech-table{% if research_demo %} c1-tech-table--v5{% endif %}">
                             <caption>Top contributing features ranked by absolute impact magnitude</caption>
                             <thead>
                                 <tr>
@@ -842,7 +876,7 @@
                                     <th scope="col">Feature Key</th>
                                     <th scope="col">Input Value</th>
                                     <th scope="col">Direction</th>
-                                    <th scope="col">{% if ordinal_model %}SHAP (percentage points){% else %}SHAP (&phi;<sub>j</sub>){% endif %}</th>
+                                    <th scope="col">{% if ordinal_model %}SHAP (percentage points){% elif research_demo %}SHAP (score points){% else %}SHAP (&phi;<sub>j</sub>){% endif %}</th>
                                 </tr>
                             </thead>
                             <tbody id="c1ShapTableBody"></tbody>

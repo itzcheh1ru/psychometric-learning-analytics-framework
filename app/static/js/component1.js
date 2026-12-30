@@ -250,6 +250,7 @@
     var scaleAriaSummary          = document.getElementById("c1ScaleAriaSummary");
     var ordinalRiskBands          = document.getElementById("c1OrdinalRiskBands");
     var ordinalExplanation       = document.getElementById("c1OrdinalExplanationSummary");
+    var ridgeExplanation         = document.getElementById("c1RidgeExplanationSummary");
 
     var elevatingContainer        = document.getElementById("elevatingFactorsContainer");
     var mitigatingContainer       = document.getElementById("mitigatingFactorsContainer");
@@ -845,6 +846,29 @@
         return parseFloat(ordinal ? factor.contribution : factor.linear_shap_contribution) || 0;
     }
 
+    function signedScore(value) {
+        var amount = value !== 0 && Math.abs(value) < 0.00005 ? value.toPrecision(2) : value.toFixed(4);
+        return (value > 0 ? "+" : "") + amount;
+    }
+
+    function validRidgeExplanation(data) {
+        var factors = data.top_contributing_factors;
+        var probs = data.probabilities;
+        if (!probs || ![probs.low, probs.medium, probs.high].every(function (p) {
+            return Number.isFinite(p) && p >= 0 && p <= 1;
+        }) || Math.abs(probs.low + probs.medium + probs.high - 1) > 1e-9) return false;
+        if (data.explanation_units !== "continuous_score_points" || !Array.isArray(factors) || !factors.length
+            || !Number.isFinite(data.explanation_base_value) || !Number.isFinite(data.explanation_other_contribution)
+            || !Number.isFinite(data.explanation_output_value) || !Number.isFinite(data.raw_regression_score)) return false;
+        var score = data.explanation_base_value + data.explanation_other_contribution;
+        for (var i = 0; i < factors.length; i++) {
+            if (!factors[i] || !Number.isFinite(factors[i].linear_shap_contribution)) return false;
+            score += factors[i].linear_shap_contribution;
+        }
+        return Math.abs(score - data.explanation_output_value) < 1e-9
+            && Math.abs(data.explanation_output_value - data.raw_regression_score) < 1e-9;
+    }
+
     function createFactorCard(factor, isMitigating, maxAbs, ordinal) {
         var card = document.createElement("div");
         card.className = "c1-factor-card";
@@ -861,6 +885,7 @@
         tagEl.textContent = ordinal
             ? (isMitigating ? "Lowers probability" : "Raises probability")
             : (isMitigating ? "Lowers risk" : "Raises risk");
+        if (ridgeExplanation) tagEl.textContent = signedScore(factor.linear_shap_contribution) + " pts";
 
         topRow.appendChild(nameEl);
         topRow.appendChild(tagEl);
@@ -899,7 +924,7 @@
         factors.forEach(function (f) {
             var val = factorContribution(f, ordinal);
             if (Math.abs(val) > maxAbs) maxAbs = Math.abs(val);
-            if (ordinal && val === 0) return;
+            if ((ordinal || ridgeExplanation) && val === 0) return;
             var isMitigating = val <= 0 || (!ordinal && f.effect && f.effect.indexOf("mitigates") !== -1);
             if (isMitigating) mitigating.push(f);
             else elevating.push(f);
@@ -909,7 +934,7 @@
         if (elevating.length === 0) {
             var emptyRisk = document.createElement("p");
             emptyRisk.className = "c1-factor-empty";
-            emptyRisk.textContent = ordinal ? "No positive contributions among the displayed factors."
+            emptyRisk.textContent = ordinal || ridgeExplanation ? "No positive contributions among the displayed factors."
                 : "None of your top behaviors substantially increased offloading risk.";
             elevFrag.appendChild(emptyRisk);
         } else {
@@ -923,7 +948,7 @@
         if (mitigating.length === 0) {
             var emptyProtect = document.createElement("p");
             emptyProtect.className = "c1-factor-empty";
-            emptyProtect.textContent = ordinal ? "No negative contributions among the displayed factors."
+            emptyProtect.textContent = ordinal || ridgeExplanation ? "No negative contributions among the displayed factors."
                 : "No strong protective habits stood out in your top contributing indicators.";
             mitFrag.appendChild(emptyProtect);
         } else {
@@ -952,6 +977,9 @@
 
                 var tdVal = document.createElement("td");
                 tdVal.textContent = f.student_value !== undefined ? String(f.student_value) : "—";
+                if (ridgeExplanation && Number.isFinite(f.student_value)) {
+                    tdVal.textContent = String(Number(f.student_value.toFixed(4)));
+                }
 
                 var tdDir = document.createElement("td");
                 tdDir.textContent = ordinal
@@ -960,6 +988,10 @@
 
                 var tdShap = document.createElement("td");
                 tdShap.textContent = (contrib > 0 ? "+" : "") + contrib.toFixed(ordinal ? 2 : 4);
+                if (ridgeExplanation) {
+                    tdDir.textContent = contrib > 0 ? "Raises score" : (contrib < 0 ? "Lowers score" : "No contribution");
+                    tdShap.textContent = signedScore(contrib);
+                }
 
                 tr.appendChild(tdLabel);
                 tr.appendChild(tdKey);
@@ -1033,11 +1065,24 @@
             if (scaleAriaSummary) {
                 scaleAriaSummary.textContent =
                     "Your predicted score of " + sc.toFixed(3) + " places your habits in the " + titleText + " zone.";
+                if (ridgeExplanation && Array.isArray(data.warnings) && data.warnings.length) {
+                    scaleAriaSummary.textContent += " " + data.warnings.join(" ");
+                }
             }
 
             if (rawScoreVal) {
                 var rawSc = data.raw_regression_score !== undefined ? parseFloat(data.raw_regression_score).toFixed(3) : sc.toFixed(3);
                 rawScoreVal.textContent = rawSc + " raw / " + sc.toFixed(3) + " bounded [1.000–5.000]";
+            }
+            if (ridgeExplanation) {
+                var shown = data.top_contributing_factors.reduce(function (sum, factor) {
+                    return sum + factor.linear_shap_contribution;
+                }, 0);
+                ridgeExplanation.textContent = "Baseline " + data.explanation_base_value.toFixed(4)
+                    + " · displayed factors " + signedScore(shown)
+                    + " · remaining factors " + signedScore(data.explanation_other_contribution)
+                    + " · raw score " + data.explanation_output_value.toFixed(4)
+                    + ". The model adds all contributions before rounding and limiting the score to 1–5.";
             }
         }
 
@@ -1205,7 +1250,11 @@
                     && Math.abs(ordered[0] + ordered[1] + ordered[2] - 1) < 0.001;
             }
 
-            if (result.ok && data && data.status === "success" && validCategory && (ordinalRiskBands ? validOrdinal : validScore)) {
+            if (result.ok && data && data.status === "success" && !!ridgeExplanation !== !!data.research_demo) {
+                showRequestErrorBanner("The active model has changed. Reload the assessment before continuing.");
+            } else if (result.ok && data && data.status === "success" && ridgeExplanation && !validRidgeExplanation(data)) {
+                showRequestErrorBanner("The score explanation could not be verified. Please try again.");
+            } else if (result.ok && data && data.status === "success" && validCategory && (ordinalRiskBands ? validOrdinal : validScore)) {
                 hideSectionValidationBanner();
                 renderPredictionResult(data);
             } else if (!result.ok && result.status === 503) {

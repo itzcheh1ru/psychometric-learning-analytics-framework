@@ -32,7 +32,7 @@ The framework integrates four complementary research streams into a unified anal
 
 | Component | Focus Area | Methodology / Technology | Current Implementation Status | Owner |
 |---|---|---|---|---|
-| **Component 1** | Explainable Cognitive Offloading Risk Prediction | Calibrated Thresholded Ridge Regressor (Ordinal), LinearSHAP, scikit-learn 1.7.1 | **Preliminary Working Model Active** (`/component1/`): Deployed Version 4 ($N=375$) active during ongoing final data collection; 4-step self-reflection wizard, latent scores [1.0–5.0], probabilities, score spectrum, LinearSHAP attributions, and study tips. | IT23426580 (Thisayuru E.L.H.) |
+| **Component 1** | Explainable Cognitive Offloading Risk Prediction | Thresholded Ridge regression, Linear SHAP, scikit-learn 1.7.1 | **V4 remains the default** at `/component1/`. The separate [V5 research demo](#component-1-pp2-demo) uses the same 20 questions and four sections. | IT23426580 (Thisayuru E.L.H.) |
 | **Component 2** | Algorithmic Trust & Verification Analysis | Confirmatory Factor Analysis (CFA), Structural Equation Modelling (SEM), R / lavaan | **Prototype Workflow & UI Implemented** (`/component2/`): Interactive latent construct explorer, path diagrams, specification API, and R/lavaan result gateway. | IT23217904 (Kumari A.M.W.P.G.S.R.) |
 | **Component 3** | Longitudinal Study Pattern Analytics | Time-Series Analytics, Weekly Diary Tracking, openpyxl, Pandas | **Analytics & Chart Engine Implemented** (`/component3/`): Multi-week diary data consolidation, prompt frequency breakdown, study-share shifts, and browser-local preview storage. | IT23426344 (Dissanayake H.M.S.U.) |
 | **Component 4** | Cognitive Engagement & Learning Retention | Controlled Counterbalanced Experiments, NLP Analysis, Lexical Metrics | **Experimental Protocol Implemented** (`/component4/`): Counterbalanced Condition A (Brain-only) vs. Condition B (GenAI-assisted) validation workflow, session metadata validation, and retention comparison structure. | IT23155220 (Sathsara G.L.H.G.) |
@@ -51,12 +51,12 @@ Component 1 has been developed as an engaging, student-friendly self-reflection 
   - **Step 4 — Independent Learning & Trust in AI:** First-principles problem-solving attempts (Q7), confidence without AI (Q8), assistant vs. replacement mindset (Q9), belief in AI accuracy (Q30), and trust in AI guidance (Q33).
 - **Zero Default Preselection:** All questionnaire inputs initially load completely unselected, ensuring that students make active, conscious choices without prefilled bias.
 - **Visual Progress & Validation:** Dynamic step progress bar (`25%` to `100%`), step pills with active and completed states, required question validation with clear alert banners, and answer preservation across backward/forward navigation.
-- **Demonstration Presets:** Optional synthetic test profiles (Low Risk Autonomous, Moderate Balanced, High Risk Delegated) allow instant review of model behavior without altering real research records.
+- The built-in Low, Medium and High profiles demonstrate the interface without using private responses.
 
 ### 2. Live Explainable Prediction Engine
-- **Categorical Risk Tier:** Calibrated 3-tier classification (**Low**, **Moderate**, **High**) derived from sample tertiles.
+- The unrounded score determines **Low**, **Medium** or **High** risk using the original cutoffs.
 - **Continuous Latent Score:** Latent score on the $1.000–5.000$ construct scale displayed with a visual 3-zone spectrum bar and precise placement marker.
-- **Calibrated Probabilities:** Class likelihoods calibrated via normal cumulative density using training residuals ($\sigma = 0.5588$ in the serialized estimator) reflecting the expected distribution of peer students reporting similar habits.
+- Both Ridge models estimate three probabilities from Gaussian residuals. V4 uses a residual standard deviation of 0.5588 and V5 uses 0.6201. Confidence is the probability of the issued category, which can differ from the largest probability.
 - **Two-Column LinearSHAP Explanations:** Exact mathematical attribution ($\phi_j = \beta_j \times (x_j - \bar{x}_j)$) categorizes features into:
   - 🛡️ **Habits Protecting Cognitive Autonomy** (mitigating risk contributions).
   - ⚠️ **Habits Increasing Offloading Risk** (elevating risk contributions).
@@ -66,7 +66,7 @@ Component 1 has been developed as an engaging, student-friendly self-reflection 
 
 ## Component 1 — Preliminary Version 4 Model Architecture & Benchmarks
 
-Undergraduate survey collection is ongoing. The deployed Version 4 model was developed on the preliminary cohort ($N=375$). All benchmarks in this section are preliminary. The 75-record historical holdout has already been examined during development. Final training and independent validation are pending.
+The default V4 model used a preliminary cohort of 375 submissions. Its 75-record holdout was examined during development. These historical results and the [V4 audit](component1_streamlit_v4/reports/FINAL_VALIDATION_AND_DEPLOYMENT_REPORT.md) describe V4 only. V5 training is complete. Independent predictive validation remains outstanding.
 
 ### Champion Architecture (Preliminary Version 4)
 - **Model:** Calibrated Thresholded Ridge Regressor (Ordinal, $\alpha = 30.0$)
@@ -108,13 +108,29 @@ Undergraduate survey collection is ongoing. The deployed Version 4 model was dev
 | Architecture | Availability | Prediction and explanation |
 |---|---|---|
 | V4 thresholded Ridge and compatible thresholded regressors | The tracked V4 triplet is the default. Approved compatible candidates can use the existing artifact path overrides. | A continuous 1–5 score, a thresholded risk category, and calibrated class probabilities. Exact LinearSHAP contributions are in score points. |
+| V5 thresholded Ridge, 44 features, α = 64 | Local PP2 launcher only. Requires the verified private model and manifest. | The same 20 answers produce a score and three probabilities. Signed linear SHAP contributions explain the raw score. |
 | Sigmoid-calibrated cumulative logistic | Explicit Flask testing instances only, using a private, checksummed software-fixture package. | An ordered risk category with calibrated class probabilities. Permutation SHAP contributions are in percentage points of High-Risk probability. The continuous score is `null`. |
 
 For local fixture verification, load the package with `OrdinalFixtureAdapter.from_package` and its trusted manifest SHA-256, then pass the adapter to `create_app("testing", component1_test_adapter=adapter)`. The displayed category follows the ordinal estimator's native decision. The probability bars use its calibrated probabilities. An ordinary app instance uses the default model loading path. The runtime Ridge loader rejects labelled fixture artifacts.
 
 To roll back an isolated fixture test, create a fresh app without the test adapter. To roll back an approved thresholded regression candidate, clear all three `COMPONENT1_*_PATH` overrides and restart the app. Future integration requires a matched artifact set, the existing questionnaire feature contract, model-specific score and explanation semantics, research approval, and independent participant-data validation. Fixture results verify software behavior only.
 
-### Candidate workflow after data collection and approval
+### V5 internal research results
+
+The anonymous evaluation used 376 of 380 retained submissions. Four had only unsupported choices in a required checkbox field. All 376 valid assessments received a prediction. The original mean of survey Q10–Q15 remained the outcome. Five grouped outer folds evaluated predictions, with five inner folds for tuning and selection.
+
+| Internal estimate | Accuracy | Macro precision | Macro recall | Macro F1 | Macro ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Ridge family with 44 features and fold-specific tuning | 57.18% | 62.30% | 56.92% | 57.55% | 0.7472 |
+| Entire nested model-selection procedure | 53.99% | 54.54% | 54.14% | 54.28% | 0.7191 |
+
+Use the second row for claims about the selection procedure. The first row is exploratory after comparing 33 configurations. The 41-feature Ridge tied the 44-feature Ridge on accuracy and macro F1. The full-development search selected 44 features and α = 64. V6 did not establish an improvement. The saved refit has no independent evaluation. Anonymous submissions may include repeat participation, and the collection pattern for 298 submissions remains unresolved.
+
+The frozen V4 website model scored 52.93% accuracy on the same 376 inputs. V4 had trained on 295 of those submissions and previously examined 75 more. This retrospective comparison cannot establish independent superiority. The original V4 holdout figure above used its historical faculty coding.
+
+### Separate prospective workflow for a linked, reserved cohort
+
+The following procedure applies to a future study with reliable linkage. The anonymous V5 analysis used the [standalone internal-validation workflow](component1_streamlit_v4/scripts/anonymous_v5/).
 
 1. Assign stable pseudonymous `study_id` values across all cohorts. Maintain a private historical roster of every previously examined respondent. Have the evaluation custodian keep the untouched 27-column assessment cohort and its one-column `study_id` roster separate from development. Use the [blank cohort template](component1_streamlit_v4/progress_evaluation/independent_cohort_template.csv) for reserved assessment records.
 2. Before fitting, the custodian runs [`evaluate_candidate.py reserve`](component1_streamlit_v4/scripts/evaluate_candidate.py) with `--input`, `--reserved-roster`, `--cohort-key-file`, `--out-manifest`, and `--confirm-untouched`. Use the same private key file of at least 32 random bytes throughout. The training operator receives only the blinded reservation manifest.
@@ -143,8 +159,9 @@ To roll back an isolated fixture test, create a fresh app without the test adapt
 ```
 psychometric-learning-analytics-framework/
 ├── app.py                                # Local development entry point
+├── run_component1_v5_demo.py             # Local Component 1 research demo only
 ├── wsgi.py                               # Production WSGI entry point
-├── requirements.txt                      # Pinned Python dependencies (scikit-learn==1.7.1)
+├── requirements.txt                      # Shared runtime dependencies (scikit-learn==1.7.1)
 ├── pytest.ini                            # Test configuration (testpaths = tests)
 ├── README.md                             # Project overview and instructions
 ├── .gitignore                            # Comprehensive ignore rules
@@ -181,14 +198,16 @@ psychometric-learning-analytics-framework/
 │   ├── continuous_regressor_v4.joblib    # Latent continuous regressor
 │   └── pipeline_metadata_v4.json         # 68 feature names, means, medians, cuts
 │
-├── component1_streamlit_v4/              # Standalone Streamlit Research App
+├── component1_streamlit_v4/              # Research tools and standalone Streamlit app
+│   ├── requirements-pp2.txt              # Tested local Flask demo dependencies
 │   ├── integration/                      # app_ui_v4.py, integration_service_v4.py
 │   ├── models/                           # Full experiment candidate models
 │   ├── notebooks/                        # model_training_v4.ipynb
 │   ├── plots/                            # Calibration, ROC, SHAP waterfall/beeswarm plots
 │   ├── progress_evaluation/              # Panel reports & executive summaries
 │   ├── reports/                          # CV, test, and per-class evaluation CSVs
-│   ├── scripts/                          # Historical tooling, future training and cohort evaluation
+│   ├── scripts/                          # Historical tooling and cohort evaluation
+│   │   └── anonymous_v5/                 # Browser features and private internal-validation runner
 │   └── verification/                     # Model integrity & scenario verification suites
 │
 ├── data/                                 # Research Data Directories (No PII Committed)
@@ -235,8 +254,8 @@ source .venv/bin/activate
 # On Windows (PowerShell):
 .venv\Scripts\Activate.ps1
 
-# Install exact pinned runtime dependencies (+ pytest for test execution)
-pip install -r requirements.txt pytest
+# Install the shared application dependencies and test runner
+python -m pip install -r requirements.txt pytest
 ```
 
 On native Windows, omit POSIX-only `gunicorn` and use the Flask development server or a Windows-compatible WSGI server. Component 2’s offline R/`lavaan` analysis is separate from Flask startup. The future Component 1 training tools use the numerical packages and Excel reader in `requirements.txt`. Matplotlib supports historical plotting. Archived Streamlit, experiment, and notebook workflows may also require separate packages such as Streamlit, SHAP, Seaborn, CatBoost, LightGBM, XGBoost, and Jupyter tooling.
@@ -251,6 +270,31 @@ The primary delivery vehicle for the research framework is the Flask web applica
 python -m flask --app app:create_app run --host 127.0.0.1 --port 5001
 ```
 Run this from the repository root with `.venv` activated and open [http://127.0.0.1:5001](http://127.0.0.1:5001). Set `--port` to an available port if 5001 is in use.
+
+### Component 1 PP2 demo
+
+Use a checkout of `it23426580` that contains `run_component1_v5_demo.py` and the complete `anonymous_v5` directory. The [PP2 requirements](component1_streamlit_v4/requirements-pp2.txt) pin the tested direct inference dependencies for Python 3.13.3 without Gunicorn or optional training libraries. For a fresh macOS or Linux setup, run these commands from the repository root.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r component1_streamlit_v4/requirements-pp2.txt
+python -m pip check
+python -m flask --app app:create_app run --host 127.0.0.1 --port 5001
+```
+
+The last command starts [V4](http://127.0.0.1:5001/component1/). Leave the three `COMPONENT1_*_PATH` overrides unset. For [V5](http://127.0.0.1:5057/component1/), use a second terminal in the same directory. Set the package path to the private folder on the demonstration computer.
+
+```bash
+source .venv/bin/activate
+export COMPONENT1_V5_TEST_PACKAGE="$HOME/Desktop/SLIIT Research/8 - PP1/V5 Approved/run-001"
+python -m pytest -q tests/test_component1_v5_demo.py
+python run_component1_v5_demo.py --package "$COMPONENT1_V5_TEST_PACKAGE" --port 5057
+```
+
+On Windows use `py -3.13 -m venv .venv`, activate with `.venv\Scripts\Activate.ps1` in PowerShell and set the package path using `$env:COMPONENT1_V5_TEST_PACKAGE`. The symlink defense test requires permission to create a directory symlink. Preserve LF line endings for the checksummed feature module.
+
+Only `candidate_manifest.json` and `candidate.joblib` from the approved run are needed outside Git. Use unmodified regular files from the private research workspace. The launcher checks the pinned manifest, feature source and model bytes before loading. No participant responses, approval files or training checkpoints are needed to serve the demo. Keep the demo local, use the built-in profiles and leave `FLASK_ENV` unset or set to `development`. Check [V5 status](http://127.0.0.1:5057/api/component1/status) for `research_demo: true` and 44 features. Stop it with Ctrl+C. [V4 status](http://127.0.0.1:5001/api/component1/status) remains at 68 features.
 
 ### 2. Production WSGI Server (Gunicorn)
 After the team approves production configuration, set `FLASK_ENV=production` and supply a securely managed `SECRET_KEY`. Run the dedicated WSGI entry point behind the approved reverse proxy, for example with `gunicorn --bind 127.0.0.1:8000 wsgi:app`.
@@ -292,7 +336,7 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 - `GET /api/framework/status` — Reports analytical readiness of all four components.
 
 ### Component 1 (Cognitive Offloading)
-- `GET /api/component1/status` — Reports model status, architecture (`Calibrated Thresholded Ridge Regressor`), feature count (68), and readiness (`model_trained: true`).
+- `GET /api/component1/status` reports the active service, version, feature count and readiness. The regular app uses V4 with 68 features. Only the separate local launcher reports V5 with 44 features.
 - `POST /api/component1/predict` — Executes model prediction and returns continuous score, risk tier, probabilities, and LinearSHAP attributions.
   - **Request Body:** JSON object containing `user_inputs` dictionary with Likert responses (1–5), GenAI tools, study frequency, and academic discipline.
   - **Sample Request:**
@@ -323,33 +367,32 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
       "top_factors_count": 5
     }
     ```
-  - **Sample Response (`HTTP 200 OK`):**
+  - **V4 response excerpt** from the sample request with the default artifacts. Only the leading factor is shown.
     ```json
     {
       "status": "success",
       "predicted_category": "Medium",
-      "continuous_risk_score": 3.002,
-      "confidence": 0.5391,
+      "continuous_risk_score": 2.909,
+      "confidence": 0.5223,
       "probabilities": {
-        "low": 0.2747,
-        "medium": 0.5391,
-        "high": 0.1862
+        "low": 0.3328,
+        "medium": 0.5223,
+        "high": 0.1449
       },
       "model_architecture": "Thresholded Ridge Regressor (Ordinal)",
       "top_contributing_factors": [
         {
           "feature_name": "idx_passive_adoption",
           "human_label": "Passive Adoption (Direct Copying × Low Effort)",
-          "linear_shap_contribution": 0.142,
+          "linear_shap_contribution": 0.081,
           "effect": "increases predicted risk",
           "plain_explanation": "Directly copying outputs while investing little effort in review increases reliance.",
           "student_value": 9.0
         }
-      ],
-      "disclaimer": "RESEARCH DISCLAIMER: This risk prediction is generated by an academic machine learning model (Component 1, J26-DS-310) for exploratory educational purposes only..."
+      ]
     }
     ```
-  - **Validation Guard:** Submitting `{}` or an empty payload returns `HTTP 400` with `error_type: "MissingRequiredInput"`.
+  - Both services return HTTP 400 for an empty object. V5 requires all 20 answers and accepts an optional `top_factors_count` from 1 through 44.
 
 ### Components 2, 3, and 4
 - `GET /api/component2/status` — Algorithmic trust SEM model readiness and status.
@@ -364,7 +407,7 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 The test suite covers shared application routes, security headers, Component 1 model isolation and rollback, probability validation, LinearSHAP and permutation SHAP, Component 3 longitudinal chart logic, and Component 4 retention analysis.
 
 ```bash
-# Run the complete Flask suite with isolated software fixtures
+# The complete suite includes training fixtures. For inference only, use the PP2 checks above.
 .venv/bin/python -m pytest tests/ -v
 
 # Run targeted Component 1 adapter and V4 workflow tests
@@ -377,13 +420,13 @@ The test suite covers shared application routes, security headers, Component 1 m
 .venv/bin/python -m pytest tests/test_component4_retention.py -v
 ```
 
-The Phase 5.1 full regression run on macOS with Python 3.13.3 passed all **304 tests**. The inference and rollback tests use software fixtures. The tracked V4 artifact checksums and sampled API responses matched their pre-integration references.
+The earlier Phase 5.1 run passed 304 tests. On 31 December 2026, **363 tests passed** with five model-fitting cases deliberately excluded. The 25 V5 demo checks used the verified private package. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium covered all three risk categories on desktop and mobile. Across 376 valid assessments, the Flask API agreed with the offline category for every submission. This measures software parity, separate from predictive accuracy.
 
 ---
 
 ## Research Ethics & Privacy
 
-1. **Zero Real Participant Data Committed:** The repository contains zero participant personal information (PII), student IDs, email addresses, or unaggregated survey records.
+1. Keep Component 1 participant records, correspondence, authorization files, credentials, private model packages and generated research outputs outside Git. Review exact paths before staging.
 2. **Academic Purpose Only:** Predictions are generated for exploratory self-reflection and academic research only. They do not constitute a psychological evaluation, cognitive diagnosis, or academic penalty.
 3. **No Circular Data Leakage:** Section E target construct items (`Q10–Q15`) and Section G AI dependence items (`Q34–Q38`) are strictly excluded from predictors.
 

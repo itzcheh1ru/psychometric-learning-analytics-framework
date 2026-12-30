@@ -1,0 +1,12 @@
+# Tested local Flask inference and demo checks on CPython 3.13.3.
+# Separate from the private training environment and the production WSGI server.
+Flask==3.1.0
+Werkzeug==3.1.9
+python-dotenv==1.0.1
+joblib==1.6.0
+scikit-learn==1.7.1
+numpy==2.5.4
+pandas==3.0.6
+scipy==1.18.1
+openpyxl==3.1.5
+pytest==9.1.1

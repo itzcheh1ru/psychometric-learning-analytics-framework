@@ -1728,6 +1728,20 @@ fieldset.c1-fieldset {
     border-radius: 3px;
 }
 
+/* Keep all five columns visible on desktop, including long V5 feature keys. */
+.c1-tech-table--v5 th {
+    white-space: normal;
+}
+
+.c1-tech-table--v5 code {
+    overflow-wrap: anywhere;
+}
+
+.c1-tech-table--v5 td:nth-child(2) {
+    min-width: 8rem;
+    max-width: 13rem;
+}
+
 .c1-disclaimer-box {
     padding: 0.85rem 1rem;
     background-color: var(--c1-surface-subtle);

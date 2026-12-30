@@ -39,8 +39,20 @@ class CognitiveOffloadingModelService:
         self._load_lock = Lock()
         self._load_pending = defer_load
         self._isolated_test_adapter = False
+        self.research_demo = False
         if not defer_load:
             self._load_predictor()
+
+    @classmethod
+    def for_v5_demo(cls, package_dir) -> CognitiveOffloadingModelService:
+        """Create a process-local research service without changing the V4 singleton."""
+        from .v5_adapter import V5ResearchAdapter
+
+        service = cls(defer_load=True)
+        service._predictor = V5ResearchAdapter.from_package(package_dir)
+        service._load_pending = False
+        service.research_demo = True
+        return service
 
     @classmethod
     def for_test_adapter(cls, adapter) -> CognitiveOffloadingModelService:
@@ -71,7 +83,7 @@ class CognitiveOffloadingModelService:
 
     def reload_model(self) -> bool:
         """Reload the singleton predictor from current configured artifact paths."""
-        if self._isolated_test_adapter:
+        if self._isolated_test_adapter or self.research_demo:
             return self.is_model_available()
 
         from app.services.cognitive_offloading.integration_service import (
@@ -107,6 +119,10 @@ class CognitiveOffloadingModelService:
         if self._isolated_test_adapter:
             status["fixture_only"] = True
             status["prediction_kind"] = getattr(self._predictor, "prediction_kind", "thresholded_regression")
+        if self.research_demo:
+            status.update(research_demo=True, independent_validation=False,
+                          prediction_kind=self._predictor.prediction_kind,
+                          stage="research_demonstration", production_activation=False)
         return status
 
     def get_display_details(self) -> dict | None:
@@ -142,7 +158,7 @@ class CognitiveOffloadingModelService:
         cut1_label = format_risk_cutoff(predictor.cut1)
         cut2_label = format_risk_cutoff(predictor.cut2)
         uses_v4_cutoffs = (predictor.cut1, predictor.cut2) == (DEFAULT_CUT1, DEFAULT_CUT2)
-        return {
+        display = {
             "version_label": version_label,
             "score_min": SCORE_MIN,
             "score_max": SCORE_MAX,
@@ -155,6 +171,10 @@ class CognitiveOffloadingModelService:
             "medium_v4_lower": f"{DEFAULT_CUT1 + 0.001:.3f}" if uses_v4_cutoffs else None,
             "fixture_only": self._isolated_test_adapter,
         }
+        if self.research_demo:
+            display.update(research_demo=True, features_count=len(predictor.feature_names),
+                           estimator=predictor.metadata["champion_model"])
+        return display
 
     def predict(self, features: dict, top_factors_count: int = 5) -> dict:
         """Execute inference with the selected predictor."""

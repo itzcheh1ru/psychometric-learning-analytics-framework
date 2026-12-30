@@ -22,6 +22,9 @@ api_component1_bp = Blueprint("api_component1", __name__, url_prefix="/api/compo
 
 
 def _active_model_service():
+    # Only the separate loopback demo launcher registers this application-local service.
+    if "component1_v5_demo" in current_app.extensions:
+        return current_app.extensions["component1_v5_demo"]
     if current_app.testing:
         return current_app.extensions.get("component1_test_service", model_service)
     return model_service
@@ -125,12 +128,16 @@ def predict():
         }), 400
 
     try:
+        service = _active_model_service()
+        demo = service.research_demo
+        limit = 44 if demo else 68
         raw_top_factors = data.get("top_factors_count", 5)
-        if isinstance(raw_top_factors, bool) or not isinstance(raw_top_factors, int):
+        if (isinstance(raw_top_factors, bool) or not isinstance(raw_top_factors, int)
+                or (demo and not 1 <= raw_top_factors <= limit)):
             return jsonify({
                 "status": "validation_error",
                 "error_type": "InvalidParameter",
-                "message": "Validation Error: top_factors_count must be an integer between 1 and 68.",
+                "message": f"Validation Error: top_factors_count must be an integer between 1 and {limit}.",
                 "predicted_category": None,
                 "continuous_risk_score": None,
                 "confidence": None,
@@ -139,9 +146,18 @@ def predict():
                 "warnings": ["Invalid top_factors_count parameter."],
                 "warnings_count": 1,
             }), 400
-        top_factors = max(1, min(68, raw_top_factors))
+        top_factors = max(1, min(limit, raw_top_factors))
 
         # Support both direct flat payload or {"user_inputs": {...}} wrapper
+        if demo and "user_inputs" in data and data.keys() - {"user_inputs", "top_factors_count"}:
+            return jsonify({
+                "status": "validation_error",
+                "error_type": "InvalidParameter",
+                "message": "Use only user_inputs and the optional top_factors_count.",
+                "predicted_category": None, "continuous_risk_score": None,
+                "confidence": None, "probabilities": None, "top_contributing_factors": [],
+                "warnings": [], "warnings_count": 0,
+            }), 400
         inputs = data.get("user_inputs", data)
         if not isinstance(inputs, dict):
             return jsonify({
@@ -170,7 +186,9 @@ def predict():
                 "warnings_count": 1,
             }), 400
 
-        result = _active_model_service().predict(inputs, top_factors_count=top_factors)
+        if demo and inputs is data:
+            inputs = {k: v for k, v in inputs.items() if k != "top_factors_count"}
+        result = service.predict(inputs, top_factors_count=top_factors)
 
         status_code = 400 if result.get("status") == "validation_error" else 200
         return jsonify(result), status_code
