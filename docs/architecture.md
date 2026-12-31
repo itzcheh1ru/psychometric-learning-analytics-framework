@@ -278,6 +278,37 @@ PYTHONPATH=. .venv/bin/python -B "$PRIVATE_RUN/resume.py" \
   --research-root "$RESEARCH_ROOT" --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
 ```
 
+### V8 predictive feasibility
+
+The [V8 runner](../component1_streamlit_v4/scripts/anonymous_v8/) validates the existing approvals, pairs the full survey with the 376 browser-compatible submissions and uses the same five outer and five inner grouped folds. All valid assessments received predictions. No held label was used for fitting, calibration or selection. This cohort informed earlier development, so the estimates are exploratory and internal.
+
+For a conservative comparison, both arms omit Q5, Q8 and Q9, which could mirror the outcome, and their derived features. The wider arm also omits the dependence warning Q19. The matched browser subset has 29 predictors from 17 of the 20 answers. It differs from the unchanged 44-feature V5 model using all 20 answers. The teacher adds 17 attitude items and nine purpose and checkbox breadth variables to the same subset. The extra variables are contemporaneous survey responses, unavailable to the student at inference. Q10–Q15 remain the reference only.
+
+| Fixed Ridge comparison (α = 64) | Accuracy | Macro precision | Macro recall | Macro F1 | Score RMSE |
+|---|---:|---:|---:|---:|---:|
+| Matched browser subset | 53.72% | 60.26% | 53.21% | 53.78% | 0.6426 |
+| Subset + attitudes | 55.32% | 61.25% | 54.98% | 55.43% | 0.6650 |
+| Subset + purposes and breadth | 50.80% | 56.36% | 50.38% | 51.00% | 0.6496 |
+| Full-survey teacher after screening | 54.52% | 59.65% | 54.12% | 54.42% | 0.6742 |
+| Browser-only student | 52.93% | 60.19% | 52.43% | 52.82% | 0.6417 |
+| Training-selected rule | 53.72% | 60.26% | 53.21% | 53.78% | 0.6426 |
+
+Training used fold-specific standardization and a Gaussian residual spread from inner held predictions. The student learned from 65% observed score and 35% cross-fitted teacher score. Every inner fit regenerated soft labels from three grouped splits of its own training rows. The conditional rule required at least a 1% inner RMSE reduction by both teacher and student relative to the matched browser subset. It retained the direct browser model in all five folds.
+
+The teacher corrected 28 classifications and lost 25. Its accuracy difference was +0.80 percentage points (paired 95% interval −2.93 to +4.53), with higher score error. The student gained two and lost five (−0.80 points, −2.13 to +0.53). The intervals use 5,000 submission-group resamples within fixed folds. In a separate descriptive check, the held teacher-minus-browser score increment correlated weakly with observed minus predicted V5 scores after within-fold centering (r = −0.048, 95% interval −0.151 to +0.054). These comparisons do not isolate the exact value of every omitted survey answer.
+
+**Limits of prediction.** Mean outcome rose from 2.26 to 3.70 across fifths of the frozen V5 held predictions. Within those bands, 62.04% of outcome variance remained (95% interval 53.72–69.28%). This includes variation hidden by grouping and shared item variation. It cannot be interpreted as purely random measurement error. Despite six-item internal consistency of 0.865, test–retest stability is unknown. Of 161 errors, 97 occurred more than one-sixth of a predicted score point from either cutoff. Even fixing every nearer error would leave only 279/376 correct. Reaching 90% requires 339/376, a net gain of 124 over V5.
+
+The strongest observed family remains V5 Ridge at 57.18% accuracy (conditional 95% interval 52.66–62.23%). This is an empirical reference, not an upper bound. Additional independent, performance-based evidence such as success on an unaided task or rejection of incorrect AI advice could test whether more signal exists. Repeated measurement could assess the reference stability. Any such change needs research approval and prospective validation. This comparison changed no questionnaire, thresholds, eligible rows or website inputs.
+
+To reproduce or resume, use the V7 environment and original trusted digests with a **different private output directory**. The existing manifest binds both original derivatives. The runner rejects a changed protocol, unauthorized inputs and mismatched groups.
+
+```bash
+.venv/bin/python -B -m component1_streamlit_v4.scripts.anonymous_v8 \
+  --research-root "$RESEARCH_ROOT" --output "$PRIVATE_V8_RUN" \
+  --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
+```
+
 ### Default V4 pathway
 
 #### Target Construction vs. Predictor Preparation Separation

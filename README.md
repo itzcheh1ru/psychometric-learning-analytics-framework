@@ -132,7 +132,7 @@ The frozen V4 website model scored 52.93% accuracy on the same 376 inputs. V4 ha
 
 [The V7 study](docs/architecture.md#v7-internal-evaluation) reused the same 376 submissions and grouped folds. The best V7 family by macro F1 was the probability blend (56.38% accuracy, 56.84% macro F1). The full V7 selection procedure reached 52.13% accuracy and 52.83% macro F1. All valid inputs received a prediction. V7 did not meet the replacement criteria or the 90% performance objectives.
 
-The central application defaults to V5 Ridge with `--research` and V4 otherwise. No V7 model is registered. Independent validation and deployment approval are outstanding.
+The central application defaults to V5 Ridge with `--research` and V4 otherwise. The [V8 paired study](docs/architecture.md#v8-predictive-feasibility) found no reliable gain from extra survey information or knowledge distillation. Neither V7 nor V8 is registered for inference. Independent validation and deployment approval are outstanding.
 
 ### Separate prospective workflow for a linked, reserved cohort
 
@@ -276,7 +276,9 @@ python -m flask --app app:create_app run --host 127.0.0.1 --port 5001
 ```
 Run this from the repository root with `.venv` activated and open [http://127.0.0.1:5001](http://127.0.0.1:5001). Set `--port` to an available port if 5001 is in use.
 
-### Component 1 PP2 demo
+<a id="component-1-pp2-demo"></a>
+
+### Central research profile and rollback
 
 Both versions run through the same [central entry point](app.py), dashboard and four component routes. The [PP2 requirements](component1_streamlit_v4/requirements-pp2.txt) pin the tested direct inference dependencies for Python 3.13.3 without Gunicorn or optional training libraries. For a fresh macOS or Linux setup, run these commands from the repository root.
 
@@ -424,7 +426,7 @@ The test suite covers shared application routes, security headers, Component 1 m
 .venv/bin/python -m pytest tests/test_component4_retention.py -v
 ```
 
-On 31 December 2026, **392 tests passed** with the verified V5 package and no deselections. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium matched all 33 before-and-after screenshot pairs at desktop and mobile sizes, including all three V5 risk profiles and V4 rollback. The central API matched offline V5 classifications for 376/376 valid inputs at both five and 44 explanation factors. This verifies software consistency. Predictive accuracy is reported separately above.
+On 31 December 2026, **417 tests passed** with the verified V5 package and no deselections. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium matched all 33 before-and-after screenshot pairs at desktop and mobile sizes, including all three V5 risk profiles and V4 rollback. The central API matched offline V5 classifications for 376/376 valid inputs at both five and 44 explanation factors. This verifies software consistency. Predictive accuracy is reported separately above.
 
 ---
 
