@@ -309,6 +309,57 @@ To reproduce or resume, use the V7 environment and original trusted digests with
   --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
 ```
 
+### V9 reference measurement
+
+The [offline measurement runner](../component1_streamlit_v4/scripts/anonymous_v9/) uses the authorized 376 submissions and archived held predictions. Every comparison retains the mean of Q10–Q15, thresholds 2.667 and 3.500, and all three classes. No new predictor was fitted. V5 Ridge correctly classified 215/376 submissions (57.18%) with 100% coverage. The full V5 selection procedure reached 53.99%. Both estimates are internal and the cohort has informed multiple comparisons.
+
+#### Item consistency and dimensionality
+
+Raw Cronbach’s α was 0.865 (bootstrap 95% interval 0.842–0.884). Pearson inter-item correlations ranged from 0.461 to 0.581. Each corrected correlation below compares an item with the sum of the other five. The deletion column is a sensitivity statistic only. All six items were kept.
+
+| Reference item | Corrected r | Rank correlation | Ordinal loading | α if omitted |
+|---|---:|---:|---:|---:|
+| Q10 Memory reliance | 0.676 | 0.685 | 0.763 | 0.839 |
+| Q11 Avoiding mental effort | 0.647 | 0.660 | 0.731 | 0.844 |
+| Q12 Accepting without understanding | 0.688 | 0.680 | 0.787 | 0.837 |
+| Q13 Reduced problem-solving | 0.647 | 0.632 | 0.742 | 0.844 |
+| Q14 Dependence on AI | 0.640 | 0.627 | 0.730 | 0.846 |
+| Q15 Reduced independent thinking | 0.660 | 0.650 | 0.742 | 0.842 |
+
+Two-stage polychoric correlations ranged from 0.502 to 0.628. Standardized α on that latent correlation matrix was 0.885. [Ordinal parallel analysis](https://pubmed.ncbi.nlm.nih.gov/23046000/) compared each eigenvalue with its 95th percentile across 999 independent within-item permutations. The first two roots were 3.805 and 0.556 against 1.269 and 1.152. One dominant dimension was supported. The unweighted one-factor fit had an off-diagonal residual RMS of 0.028. This does not establish strict unidimensionality or invariance between collections.
+
+#### Uncertainty around the reference
+
+Using raw α as an approximate reliability coefficient gives a classical standard error of measurement of 0.300 score points (3,000 submission resamples, 95% interval 0.289–0.311). [Internal consistency has limited scope](https://pmc.ncbi.nlm.nih.gov/articles/PMC4816140/). We have no observed retest. Totals 16, 17, 21 or 22 lie one item point from another class. These 94 submissions accounted for 49 of 161 errors. Correcting every one of those 49 would still leave 112 errors and only 70.21% accuracy. Reaching 90% requires 124 net additional correct classifications.
+
+A sensitivity calculation integrates the original score distribution under a normally distributed common trait, fixed item thresholds and conditionally independent responses. It assumes the same trait on two parallel forms. Model-implied class agreement was 71.34% overall and 61.65% for an initial Medium classification. An observer who knew the trait exactly and chose its modal class would match 79.23% of ratings under these assumptions. These numbers are hypothetical. They measure neither observed stability nor a predictive ceiling. The model underestimated the frequency of six identical ratings (2.36% implied versus 5.85% observed).
+
+#### Alignment and collection sensitivity
+
+Five content hypotheses linked review effort to avoidance, understanding to acceptance, independent attempts to problem-solving, delegation to dependence, and assistant use to reduced thinking. The mean direction-aligned Spearman correlation was 0.119 for matched pairs versus 0.109 for each predictor’s other five items. The difference was 0.010 (2,000 submission resamples, 95% interval −0.023 to +0.044). Q20 delegation correlated 0.333 with Q14 dependence and 0.343 on average with the other items. No website question directly measures the memory reliance in Q10.
+
+| Scope | n | Raw α | One-factor residual RMS | V5 accuracy under pooled training |
+|---|---:|---:|---:|---:|
+| Earlier submissions | 72 | 0.828 | 0.077 | 51.39% |
+| Collection pattern under review | 298 | 0.862 | 0.032 | 58.72% |
+| All outside that pattern, including six later submissions | 78 | 0.816 | 0.081 | 51.28% |
+
+The last row overlaps the first. The six later submissions are too few for separate inference. Sparse response levels make the smaller factor fits less precise. Adjacent reference ratings matched 57.5% of the time in the earlier group and 37.9% in the 298. Different case mix or response habits can produce such differences. No response was invalidated. After centering within each collection, the largest absolute correlation between three website response styles and three V5 error measures was 0.105. All nine simultaneous bootstrap bands included zero.
+
+#### Decision and minimum next evidence
+
+The approved inputs provided no compelling new signal for another predictive model. Component 2 has no verified individual score linked to this cohort. Component 3 diary codes and Component 4 task references have no authorized crosswalk to these anonymous submissions. Later recall would also be unavailable when predictions are made. The separate behavioural instruments have no matched authorized observations here. No cross-component data were joined.
+
+A prospective study could first repeat the unchanged six-item scale under stable conditions to estimate category agreement. A short independently scored task before prediction could measure unaided recall or detection of incorrect AI advice. Predefine consent, a study-specific linkage key, timing and a frozen V5 comparator. Evaluate added value on independent participants with all valid assessments counted, class-specific uncertainty and the original cutoffs. None of these changes has been implemented or guarantees 90%.
+
+The same trusted authorization environment as V8 is required. Use a dedicated private output path. Repeating the command verifies existing checkpoints before reuse.
+
+```bash
+.venv/bin/python -B -m component1_streamlit_v4.scripts.anonymous_v9 \
+  --research-root "$RESEARCH_ROOT" --output "$PRIVATE_V9_RUN" \
+  --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
+```
+
 ### Default V4 pathway
 
 #### Target Construction vs. Predictor Preparation Separation

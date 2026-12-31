@@ -134,6 +134,8 @@ The frozen V4 website model scored 52.93% accuracy on the same 376 inputs. V4 ha
 
 The central application defaults to V5 Ridge with `--research` and V4 otherwise. The [V8 paired study](docs/architecture.md#v8-predictive-feasibility) found no reliable gain from extra survey information or knowledge distillation. Neither V7 nor V8 is registered for inference. Independent validation and deployment approval are outstanding.
 
+The [V9 measurement investigation](docs/architecture.md#v9-reference-measurement) found consistent reference items but limited item-specific alignment with the 20 website answers. V5 made 112 of its 161 errors outside totals where one rating point could change the class. No new model was trained or activated. The V9 verification ran 239 targeted tests and reproduced the saved measurement results.
+
 ### Separate prospective workflow for a linked, reserved cohort
 
 The following procedure applies to a future study with reliable linkage. The anonymous V5 analysis used the [standalone internal-validation workflow](component1_streamlit_v4/scripts/anonymous_v5/).
