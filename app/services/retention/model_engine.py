@@ -16,6 +16,8 @@ import math
 import json
 import pickle
 
+from app.research_resources import active_resources
+
 def sigmoid(z):
     z = max(-500.0, min(500.0, z))
     return 1.0 / (1.0 + math.exp(-z))
@@ -111,6 +113,9 @@ _MODEL_BUNDLE = None
 
 def get_model_bundle():
     global _MODEL_BUNDLE
+    resources = active_resources()
+    if resources is not None:
+        return resources.models["component4_trained_pipeline.pkl"]
     if _MODEL_BUNDLE is not None:
         return _MODEL_BUNDLE
 
@@ -179,15 +184,19 @@ def predict_immediate_recall(condition: str, input_features: dict) -> dict:
     models_dir = os.path.join(base_dir, "models")
     metadata_path = os.path.join(models_dir, "immediate_recall_feature_sets.json")
     model_path = os.path.join(models_dir, f"{condition}_immediate_recall_model.pkl")
-    if not os.path.exists(metadata_path) or not os.path.exists(model_path):
+    resources = active_resources()
+    if not os.path.exists(metadata_path) or (resources is None and not os.path.exists(model_path)):
         raise FileNotFoundError("Immediate-recall models are not trained. Run train_immediate_recall_models.py first.")
 
     try:
         with open(metadata_path, "r", encoding="utf-8") as metadata_file:
             metadata = json.load(metadata_file)
         feature_names = metadata["features"][model_keys[condition]]
-        with open(model_path, "rb") as model_file:
-            model = pickle.load(model_file)
+        if resources is not None:
+            model = resources.models[os.path.basename(model_path)]
+        else:
+            with open(model_path, "rb") as model_file:
+                model = pickle.load(model_file)
     except (OSError, json.JSONDecodeError, KeyError, pickle.UnpicklingError) as exc:
         raise FileNotFoundError("Immediate-recall model artifacts could not be loaded.") from exc
 
@@ -261,7 +270,8 @@ def predict_delayed_recall(condition: str, input_features: dict) -> dict:
     config = model_config[condition]
     metadata_path = os.path.join(models_dir, "delayed_recall_feature_sets.json")
     model_path = os.path.join(models_dir, config["model_file"])
-    if not os.path.exists(metadata_path) or not os.path.exists(model_path):
+    resources = active_resources()
+    if not os.path.exists(metadata_path) or (resources is None and not os.path.exists(model_path)):
         raise FileNotFoundError("Delayed-recall models are not trained. Run train_delayed_recall_models.py first.")
 
     try:
@@ -294,8 +304,11 @@ def predict_delayed_recall(condition: str, input_features: dict) -> dict:
         raise ValueError("Immediate recall count must be between 0 and 10.")
 
     try:
-        with open(model_path, "rb") as model_file:
-            model = pickle.load(model_file)
+        if resources is not None:
+            model = resources.models[config["model_file"]]
+        else:
+            with open(model_path, "rb") as model_file:
+                model = pickle.load(model_file)
     except (OSError, pickle.UnpicklingError) as exc:
         raise FileNotFoundError("Delayed-recall model artifact could not be loaded.") from exc
 

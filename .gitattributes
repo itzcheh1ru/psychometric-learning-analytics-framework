@@ -3,3 +3,8 @@ component1_streamlit_v4/scripts/anonymous_v5/*.py text eol=lf
 models/pipeline_metadata_v4.json text eol=lf
 models/thresholded_ridge_v4.joblib binary
 models/continuous_regressor_v4.joblib binary
+# Component 4 schema and metric bytes checked by the private research profile.
+models/component4_model_metrics.json text eol=lf
+models/component4_feature_importance.json text eol=lf
+models/*_recall_feature_sets.json text eol=lf
+models/*_recall_model_metrics.json text eol=lf

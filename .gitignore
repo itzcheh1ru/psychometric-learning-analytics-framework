@@ -46,6 +46,17 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+team-resources.json
+team-resources*.sha256
+component2_survey_clean.csv
+component3_weekly_*.csv
+Week_*REAL*.xlsx
+component4_trained_pipeline.pkl
+*_immediate_recall_model.pkl
+*_delayed_recall_model.pkl
+models/component3/
+reports/component3/
+data/processed/verification_evaluations/
 
 # Component 1 private workspaces and accidental copies of study files
 Phase 2 - Private Preparation/
