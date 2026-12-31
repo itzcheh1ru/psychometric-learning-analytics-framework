@@ -32,7 +32,7 @@ The framework integrates four complementary research streams into a unified anal
 
 | Component | Focus Area | Methodology / Technology | Current Implementation Status | Owner |
 |---|---|---|---|---|
-| **Component 1** | Explainable Cognitive Offloading Risk Prediction | Thresholded Ridge regression, Linear SHAP, scikit-learn 1.7.1 | **V4 remains the default** at `/component1/`. The separate [V5 research demo](#component-1-pp2-demo) uses the same 20 questions and four sections. | IT23426580 (Thisayuru E.L.H.) |
+| **Component 1** | Explainable Cognitive Offloading Risk Prediction | Thresholded Ridge regression, Linear SHAP, scikit-learn 1.7.1 | **V4 remains the default** at `/component1/`. The central app’s [V5 research mode](#component-1-pp2-demo) uses the same 20 questions and four sections. | IT23426580 (Thisayuru E.L.H.) |
 | **Component 2** | Algorithmic Trust & Verification Analysis | Confirmatory Factor Analysis (CFA), Structural Equation Modelling (SEM), R / lavaan | **Prototype Workflow & UI Implemented** (`/component2/`): Interactive latent construct explorer, path diagrams, specification API, and R/lavaan result gateway. | IT23217904 (Kumari A.M.W.P.G.S.R.) |
 | **Component 3** | Longitudinal Study Pattern Analytics | Time-Series Analytics, Weekly Diary Tracking, openpyxl, Pandas | **Analytics & Chart Engine Implemented** (`/component3/`): Multi-week diary data consolidation, prompt frequency breakdown, study-share shifts, and browser-local preview storage. | IT23426344 (Dissanayake H.M.S.U.) |
 | **Component 4** | Cognitive Engagement & Learning Retention | Controlled Counterbalanced Experiments, NLP Analysis, Lexical Metrics | **Experimental Protocol Implemented** (`/component4/`): Counterbalanced Condition A (Brain-only) vs. Condition B (GenAI-assisted) validation workflow, session metadata validation, and retention comparison structure. | IT23155220 (Sathsara G.L.H.G.) |
@@ -108,7 +108,7 @@ The default V4 model used a preliminary cohort of 375 submissions. Its 75-record
 | Architecture | Availability | Prediction and explanation |
 |---|---|---|
 | V4 thresholded Ridge and compatible thresholded regressors | The tracked V4 triplet is the default. Approved compatible candidates can use the existing artifact path overrides. | A continuous 1–5 score, a thresholded risk category, and calibrated class probabilities. Exact LinearSHAP contributions are in score points. |
-| V5 thresholded Ridge, 44 features, α = 64 | Local PP2 launcher only. Requires the verified private model and manifest. | The same 20 answers produce a score and three probabilities. Signed linear SHAP contributions explain the raw score. |
+| V5 thresholded Ridge, 44 features, α = 64 | Explicit local research mode in the central app. Requires the verified private model and manifest. | The same 20 answers produce a score and three probabilities. Signed linear SHAP contributions explain the raw score. |
 | Sigmoid-calibrated cumulative logistic | Explicit Flask testing instances only, using a private, checksummed software-fixture package. | An ordered risk category with calibrated class probabilities. Permutation SHAP contributions are in percentage points of High-Risk probability. The continuous score is `null`. |
 
 For local fixture verification, load the package with `OrdinalFixtureAdapter.from_package` and its trusted manifest SHA-256, then pass the adapter to `create_app("testing", component1_test_adapter=adapter)`. The displayed category follows the ordinal estimator's native decision. The probability bars use its calibrated probabilities. An ordinary app instance uses the default model loading path. The runtime Ridge loader rejects labelled fixture artifacts.
@@ -159,7 +159,6 @@ The following procedure applies to a future study with reliable linkage. The ano
 ```
 psychometric-learning-analytics-framework/
 ├── app.py                                # Local development entry point
-├── run_component1_v5_demo.py             # Local Component 1 research demo only
 ├── wsgi.py                               # Production WSGI entry point
 ├── requirements.txt                      # Shared runtime dependencies (scikit-learn==1.7.1)
 ├── pytest.ini                            # Test configuration (testpaths = tests)
@@ -273,28 +272,28 @@ Run this from the repository root with `.venv` activated and open [http://127.0.
 
 ### Component 1 PP2 demo
 
-Use a checkout of `it23426580` that contains `run_component1_v5_demo.py` and the complete `anonymous_v5` directory. The [PP2 requirements](component1_streamlit_v4/requirements-pp2.txt) pin the tested direct inference dependencies for Python 3.13.3 without Gunicorn or optional training libraries. For a fresh macOS or Linux setup, run these commands from the repository root.
+Both versions run through the same [central entry point](app.py), dashboard and four component routes. The [PP2 requirements](component1_streamlit_v4/requirements-pp2.txt) pin the tested direct inference dependencies for Python 3.13.3 without Gunicorn or optional training libraries. For a fresh macOS or Linux setup, run these commands from the repository root.
 
 ```bash
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r component1_streamlit_v4/requirements-pp2.txt
 python -m pip check
-python -m flask --app app:create_app run --host 127.0.0.1 --port 5001
+python app.py --port 5001
 ```
 
-The last command starts [V4](http://127.0.0.1:5001/component1/). Leave the three `COMPONENT1_*_PATH` overrides unset. For [V5](http://127.0.0.1:5057/component1/), use a second terminal in the same directory. Set the package path to the private folder on the demonstration computer.
+The last command starts [V4](http://127.0.0.1:5001/component1/). Leave the three `COMPONENT1_*_PATH` overrides unset. To select [V5](http://127.0.0.1:5001/component1/) locally, stop the server with Ctrl+C and restart the central application with the verified private package.
 
 ```bash
 source .venv/bin/activate
 export COMPONENT1_V5_TEST_PACKAGE="$HOME/Desktop/SLIIT Research/8 - PP1/V5 Approved/run-001"
 python -m pytest -q tests/test_component1_v5_demo.py
-python run_component1_v5_demo.py --package "$COMPONENT1_V5_TEST_PACKAGE" --port 5057
+python app.py --component1-model v5 --component1-package "$COMPONENT1_V5_TEST_PACKAGE" --port 5001
 ```
 
 On Windows use `py -3.13 -m venv .venv`, activate with `.venv\Scripts\Activate.ps1` in PowerShell and set the package path using `$env:COMPONENT1_V5_TEST_PACKAGE`. The symlink defense test requires permission to create a directory symlink. Preserve LF line endings for the checksummed feature module.
 
-Only `candidate_manifest.json` and `candidate.joblib` from the approved run are needed outside Git. Use unmodified regular files from the private research workspace. The launcher checks the pinned manifest, feature source and model bytes before loading. No participant responses, approval files or training checkpoints are needed to serve the demo. Keep the demo local, use the built-in profiles and leave `FLASK_ENV` unset or set to `development`. Check [V5 status](http://127.0.0.1:5057/api/component1/status) for `research_demo: true` and 44 features. Stop it with Ctrl+C. [V4 status](http://127.0.0.1:5001/api/component1/status) remains at 68 features.
+Only `candidate_manifest.json` and `candidate.joblib` from the approved run are needed outside Git. Use unmodified regular files from the private research workspace. The adapter checks the pinned manifest, feature source and model bytes before loading. No participant responses, approval files or training checkpoints are needed to serve the demo. Keep the demo local, use the built-in profiles and leave `FLASK_ENV` unset or set to `development`. Check [V5 status](http://127.0.0.1:5001/api/component1/status) for `research_demo: true` and 44 features. To roll back, stop the server with Ctrl+C and run `python app.py --port 5001`. Verify [V4 status](http://127.0.0.1:5001/api/component1/status) shows 68 features. The package variable alone cannot activate V5.
 
 ### 2. Production WSGI Server (Gunicorn)
 After the team approves production configuration, set `FLASK_ENV=production` and supply a securely managed `SECRET_KEY`. Run the dedicated WSGI entry point behind the approved reverse proxy, for example with `gunicorn --bind 127.0.0.1:8000 wsgi:app`.
@@ -336,7 +335,7 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 - `GET /api/framework/status` — Reports analytical readiness of all four components.
 
 ### Component 1 (Cognitive Offloading)
-- `GET /api/component1/status` reports the active service, version, feature count and readiness. The regular app uses V4 with 68 features. Only the separate local launcher reports V5 with 44 features.
+- `GET /api/component1/status` reports the active service, version, feature count and readiness. The regular app uses V4 with 68 features. Explicit local research mode reports V5 with 44 features.
 - `POST /api/component1/predict` — Executes model prediction and returns continuous score, risk tier, probabilities, and LinearSHAP attributions.
   - **Request Body:** JSON object containing `user_inputs` dictionary with Likert responses (1–5), GenAI tools, study frequency, and academic discipline.
   - **Sample Request:**

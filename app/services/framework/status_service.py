@@ -19,9 +19,7 @@ Status: Prototype – research data collection in progress.
 from typing import Any, Dict
 
 from app.services.framework.registry import COMPONENT_REGISTRY
-from app.services.cognitive_offloading.model_service import (
-    CognitiveOffloadingModelService,
-)
+from app.services.cognitive_offloading.selection import active_model_service
 from app.services.sem_analysis.status_service import status_service as sem_status_svc
 from app.services.longitudinal.analysis_service import LongitudinalAnalysisService
 from app.services.retention.analysis_service import RetentionAnalysisService
@@ -46,8 +44,8 @@ class FrameworkStatusService:
             Dict[str, Any]: Structured status dictionary suitable for JSON serialization.
         """
         # Component 1: Cognitive Offloading (ML model)
-        c1_svc = CognitiveOffloadingModelService()
-        c1_ready = c1_svc.is_model_available()
+        c1_status = active_model_service().get_status()
+        c1_ready = c1_status["prediction_available"]
 
         # Component 2: SEM Analysis
         c2_status = sem_status_svc.get_status()
@@ -76,7 +74,7 @@ class FrameworkStatusService:
                     "title": "Explainable Cognitive Offloading Risk Prediction",
                     "prototype_ready": True,
                     "analysis_ready": c1_ready,
-                    "stage": "model_integrated" if c1_ready else "prototype_development",
+                    "stage": c1_status["stage"],
                 },
                 {
                     "id": "c2",

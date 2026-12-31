@@ -2,16 +2,18 @@
 import math
 import os
 from pathlib import Path
+import runpy
+import sys
 
 import numpy as np
 import pytest
+from flask import Flask
 from scipy.stats import norm
 
 from app import create_app
 from app.services.cognitive_offloading import v5_adapter
 from app.services.cognitive_offloading.v5_adapter import FEATURES, LABELS, V5ResearchAdapter
 from component1_streamlit_v4.scripts.anonymous_v5.features import INPUT_KEYS
-from run_component1_v5_demo import create_demo_app
 
 
 API = "/api/component1/predict"
@@ -27,7 +29,7 @@ def package():
 
 @pytest.fixture(scope="module")
 def demo(package):
-    return create_demo_app(package)
+    return create_app("development", component1_model="v5", component1_package=package)
 
 
 @pytest.fixture
@@ -44,8 +46,53 @@ def answers():
 def test_production_refuses_demo_before_loading(monkeypatch, tmp_path):
     monkeypatch.setenv("FLASK_ENV", "production")
     with pytest.raises(RuntimeError, match="local development"):
-        create_demo_app(tmp_path)
-    assert "component1_v5_demo" not in create_app("production").extensions
+        create_app("development", component1_model="v5", component1_package=tmp_path)
+    assert "component1_v5_service" not in create_app("production").extensions
+
+
+@pytest.mark.parametrize("config", [None, "testing", "production", "staging"])
+def test_v5_requires_explicit_development(config, tmp_path):
+    with pytest.raises(RuntimeError, match="local development"):
+        create_app(config, component1_model="v5", component1_package=tmp_path)
+
+
+def test_invalid_model_combinations_do_not_fall_back_or_activate(tmp_path, monkeypatch):
+    monkeypatch.delenv("FLASK_ENV", raising=False)
+    for options in ({"component1_model": "v7"}, {"component1_package": tmp_path},
+                    {"component1_model": "v5"}, {"component1_model": "v5",
+                     "component1_package": tmp_path, "component1_test_adapter": object()}):
+        with pytest.raises(ValueError):
+            create_app("development", **options)
+    monkeypatch.setenv("COMPONENT1_MODEL", "v5")
+    monkeypatch.setenv("COMPONENT1_PACKAGE", str(tmp_path))
+    assert "component1_v5_service" not in create_app().extensions
+
+
+def test_central_startup_and_rollback(package, monkeypatch):
+    monkeypatch.delenv("FLASK_ENV", raising=False)
+    launched = []
+    monkeypatch.setattr(Flask, "run", lambda self, **kw: launched.append((self, kw)))
+    script = str(Path(__file__).resolve().parents[1] / "app.py")
+    for flags in (["--component1-model", "v5", "--component1-package", str(package)], []):
+        monkeypatch.setattr(sys, "argv", [script, "--port", "5047", *flags])
+        runpy.run_path(script, run_name="__main__")
+    (research, kwargs), (default, _) = launched
+    assert kwargs["host"] == "127.0.0.1" and kwargs["port"] == 5047
+    assert not kwargs["debug"] and not kwargs["use_debugger"] and not kwargs["use_reloader"]
+    assert sorted(str(rule) for rule in research.url_map.iter_rules()) == sorted(
+        str(rule) for rule in default.url_map.iter_rules()
+    )
+    for app, width, stage in [(research, 44, "research_demonstration"), (default, 68, "model_integrated")]:
+        client = app.test_client()
+        for page in ("/", "/dashboard", "/framework/", "/component1/", "/component2/",
+                     "/component3/", "/component4/"):
+            assert client.get(page).status_code == 200
+        status = client.get("/api/component1/status").json
+        integrated = client.get("/api/framework/status").json
+        assert not integrated["single_combined_model"] and not integrated["overall_score_available"]
+        assert len(integrated["components"]) == 4
+        assert status["features_count"] == width
+        assert integrated["components"][0]["stage"] == status["stage"] == stage
 
 
 def test_untrusted_checksums_do_not_enable_deserialization(tmp_path, monkeypatch):
@@ -89,7 +136,7 @@ def test_unrounded_thresholds_and_residual_probabilities(score, expected):
 
 
 def test_no_default_or_production_switch(demo, answers):
-    service = demo.extensions["component1_v5_demo"]
+    service = demo.extensions["component1_v5_service"]
     assert service.reload_model() and not demo.debug and not demo.testing
     assert service.get_status()["production_activation"] is False
     for config in ("production", "development", "testing"):
@@ -105,6 +152,10 @@ def test_demo_is_local_only(demo, answers):
     assert client.get("/component1/", environ_overrides={"REMOTE_ADDR": "192.0.2.21"}).status_code == 403
     assert client.post(API, json=answers, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
     assert client.get("/api/component1/status", headers={"X-Forwarded-For": "127.0.0.1"}).status_code == 403
+    for header in ("Forwarded", "X-Forwarded-Host", "X-Real-IP"):
+        assert client.get("/dashboard", headers={header: "localhost"}).status_code == 403
+    assert client.post(API, json=answers, headers={"Origin": "http://localhost:9012"}).status_code == 403
+    assert client.post(API, json=answers, headers={"Origin": "http://localhost"}).status_code == 200
 
 
 def test_same_questionnaire_and_exploratory_disclosure(demo):

@@ -203,7 +203,7 @@ flowchart LR
 
 ### Model selection and isolation
 
-The default Flask factory and WSGI application use the V4 triplet. The [PP2 launcher](../run_component1_v5_demo.py) creates a separate loopback-only Flask instance with debugging disabled. It rejects production mode and registers the V5 service only on that instance. No V4 override or model file changes during the demonstration.
+The [central Flask entry point](../app.py) and WSGI application default to the V4 triplet. The development command can explicitly select V5 and supply its verified package. The [factory selection service](../app/services/cognitive_offloading/selection.py) scopes that choice to the app instance. Assessment routes and the framework status API use the same service. In V5 mode the app disables debugging and rejects proxies, remote clients and cross-origin submissions. Restarting without the two selection arguments restores V4 without rewriting artifacts.
 
 The [V5 adapter](../app/services/cognitive_offloading/v5_adapter.py) checks the pinned manifest, feature implementation and model bytes before deserialization. The [browser transform](../component1_streamlit_v4/scripts/anonymous_v5/features.py) maps exactly 20 answers to 44 ordered features. The saved median imputer, standardizer and Ridge regressor (α = 64) produce a raw score. Both the three-class rule and Gaussian residual probabilities use this unrounded score. Only the display is bounded to 1–5. The SHAP baseline plus shown and remaining signed contributions equals the raw score in score points.
 

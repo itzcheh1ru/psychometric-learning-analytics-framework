@@ -6,38 +6,38 @@ Prototype status: data collection in progress.
 """
 
 import os
+from pathlib import Path
+
 from flask import Flask, jsonify, render_template, request
 
 from app.config import CONFIG_MAP, DevelopmentConfig
 
 
-def create_app(config_name: str | None = None, *, component1_test_adapter=None) -> Flask:
+def create_app(
+    config_name: str | None = None, *, component1_model: str = "v4",
+    component1_package: Path | None = None, component1_test_adapter=None,
+) -> Flask:
     """
     Create and configure the Flask application instance.
 
     Args:
         config_name: Optional configuration name ('development', 'testing', 'production').
+        component1_model: V4 by default. V5 requires explicit local development.
+        component1_package: Private verified package, required only for V5.
         component1_test_adapter: Explicit local predictor for an isolated testing app.
 
     Returns:
         Flask: Configured application instance.
     """
-    if component1_test_adapter is not None and config_name != "testing":
-        raise ValueError("The Component 1 test adapter requires explicit testing configuration.")
-
     app = Flask(__name__)
 
     # Load configuration
-    if config_name is None:
-        config_name = os.environ.get("FLASK_ENV", "development").lower()
-    config_class = CONFIG_MAP.get(config_name, DevelopmentConfig)
+    environment = config_name if config_name is not None else os.environ.get("FLASK_ENV", "development").lower()
+    config_class = CONFIG_MAP.get(environment, DevelopmentConfig)
     app.config.from_object(config_class)
-    if component1_test_adapter is not None:
-        from app.services.cognitive_offloading.model_service import CognitiveOffloadingModelService
+    from app.services.cognitive_offloading.selection import configure_component1
 
-        app.extensions["component1_test_service"] = CognitiveOffloadingModelService.for_test_adapter(
-            component1_test_adapter
-        )
+    configure_component1(app, config_name, component1_model, component1_package, component1_test_adapter)
 
     # ------------------------------------------------------------------ #
     # Register blueprints                                                  #
