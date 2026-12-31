@@ -209,7 +209,7 @@ def test_api_validate_input_rejects_json_list_with_400(client):
 def test_api_predict_hides_internal_exception_details(client):
     """Unexpected backend inference failures must not leak internal exception strings."""
     with patch(
-        "app.routes.component1.model_service.predict",
+        "app.services.cognitive_offloading.selection.model_service.predict",
         side_effect=RuntimeError("SECRET_INTERNAL_TRACE_TOKEN"),
     ):
         resp = client.post("/api/component1/predict", json={"user_inputs": _sample_ui_payload()})

@@ -12,22 +12,12 @@ Endpoints:
 
 from flask import Blueprint, current_app, jsonify, render_template, request
 
-from app.services.cognitive_offloading import (
-    model_service,
-    validate_prototype_input,
-)
+from app.services.cognitive_offloading import validate_prototype_input
 from app.services.cognitive_offloading.model_service import ModelNotAvailableError
+from app.services.cognitive_offloading.selection import active_model_service
+
 component1_bp = Blueprint("component1", __name__, url_prefix="/component1")
 api_component1_bp = Blueprint("api_component1", __name__, url_prefix="/api/component1")
-
-
-def _active_model_service():
-    # Only the separate loopback demo launcher registers this application-local service.
-    if "component1_v5_demo" in current_app.extensions:
-        return current_app.extensions["component1_v5_demo"]
-    if current_app.testing:
-        return current_app.extensions.get("component1_test_service", model_service)
-    return model_service
 
 
 # =========================================================================== #
@@ -40,7 +30,7 @@ def index():
     """Render the assessment with the active model's display details."""
     return render_template(
         "components/component1.html",
-        model_display=_active_model_service().get_display_details(),
+        model_display=active_model_service().get_display_details(),
     )
 
 
@@ -57,7 +47,7 @@ def status():
         200 JSON – component, stage, model_trained, prediction_available,
                    explainability_available, champion_model, features_count
     """
-    return jsonify(_active_model_service().get_status()), 200
+    return jsonify(active_model_service().get_status()), 200
 
 
 @api_component1_bp.route("/validate-input", methods=["POST"])
@@ -91,7 +81,7 @@ def validate_input():
     return jsonify({
         "status":         "valid",
         "message":        "Prototype input validated successfully.",
-        "model_ready":    _active_model_service().is_model_available(),
+        "model_ready":    active_model_service().is_model_available(),
         "research_stage": "model_integrated",
         "validated_input": result.sanitized,
     }), 200
@@ -128,7 +118,7 @@ def predict():
         }), 400
 
     try:
-        service = _active_model_service()
+        service = active_model_service()
         demo = service.research_demo
         limit = 44 if demo else 68
         raw_top_factors = data.get("top_factors_count", 5)

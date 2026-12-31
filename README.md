@@ -32,7 +32,7 @@ The framework integrates four complementary research streams into a unified anal
 
 | Component | Focus Area | Methodology / Technology | Current Implementation Status | Owner |
 |---|---|---|---|---|
-| **Component 1** | Explainable Cognitive Offloading Risk Prediction | Thresholded Ridge regression, Linear SHAP, scikit-learn 1.7.1 | **V4 remains the default** at `/component1/`. The separate [V5 research demo](#component-1-pp2-demo) uses the same 20 questions and four sections. | IT23426580 (Thisayuru E.L.H.) |
+| **Component 1** | Explainable Cognitive Offloading Risk Prediction | Thresholded Ridge regression, Linear SHAP, scikit-learn 1.7.1 | The [central research profile](#component-1-pp2-demo) defaults to V5. Standard startup and WSGI keep V4. Both use the same 20 questions and four sections. | IT23426580 (Thisayuru E.L.H.) |
 | **Component 2** | Algorithmic Trust & Verification Analysis | Confirmatory Factor Analysis (CFA), Structural Equation Modelling (SEM), R / lavaan | **Prototype Workflow & UI Implemented** (`/component2/`): Interactive latent construct explorer, path diagrams, specification API, and R/lavaan result gateway. | IT23217904 (Kumari A.M.W.P.G.S.R.) |
 | **Component 3** | Longitudinal Study Pattern Analytics | Time-Series Analytics, Weekly Diary Tracking, openpyxl, Pandas | **Analytics & Chart Engine Implemented** (`/component3/`): Multi-week diary data consolidation, prompt frequency breakdown, study-share shifts, and browser-local preview storage. | IT23426344 (Dissanayake H.M.S.U.) |
 | **Component 4** | Cognitive Engagement & Learning Retention | Controlled Counterbalanced Experiments, NLP Analysis, Lexical Metrics | **Experimental Protocol Implemented** (`/component4/`): Counterbalanced Condition A (Brain-only) vs. Condition B (GenAI-assisted) validation workflow, session metadata validation, and retention comparison structure. | IT23155220 (Sathsara G.L.H.G.) |
@@ -108,7 +108,7 @@ The default V4 model used a preliminary cohort of 375 submissions. Its 75-record
 | Architecture | Availability | Prediction and explanation |
 |---|---|---|
 | V4 thresholded Ridge and compatible thresholded regressors | The tracked V4 triplet is the default. Approved compatible candidates can use the existing artifact path overrides. | A continuous 1–5 score, a thresholded risk category, and calibrated class probabilities. Exact LinearSHAP contributions are in score points. |
-| V5 thresholded Ridge, 44 features, α = 64 | Local PP2 launcher only. Requires the verified private model and manifest. | The same 20 answers produce a score and three probabilities. Signed linear SHAP contributions explain the raw score. |
+| V5 thresholded Ridge, 44 features, α = 64 | Default in the central app’s explicit local research profile. Requires the verified private model and manifest. | The same 20 answers produce a score and three probabilities. Signed linear SHAP contributions explain the raw score. |
 | Sigmoid-calibrated cumulative logistic | Explicit Flask testing instances only, using a private, checksummed software-fixture package. | An ordered risk category with calibrated class probabilities. Permutation SHAP contributions are in percentage points of High-Risk probability. The continuous score is `null`. |
 
 For local fixture verification, load the package with `OrdinalFixtureAdapter.from_package` and its trusted manifest SHA-256, then pass the adapter to `create_app("testing", component1_test_adapter=adapter)`. The displayed category follows the ordinal estimator's native decision. The probability bars use its calibrated probabilities. An ordinary app instance uses the default model loading path. The runtime Ridge loader rejects labelled fixture artifacts.
@@ -127,6 +127,14 @@ The anonymous evaluation used 376 of 380 retained submissions. Four had only uns
 Use the second row for claims about the selection procedure. The first row is exploratory after comparing 33 configurations. The 41-feature Ridge tied the 44-feature Ridge on accuracy and macro F1. The full-development search selected 44 features and α = 64. V6 did not establish an improvement. The saved refit has no independent evaluation. Anonymous submissions may include repeat participation, and the collection pattern for 298 submissions remains unresolved.
 
 The frozen V4 website model scored 52.93% accuracy on the same 376 inputs. V4 had trained on 295 of those submissions and previously examined 75 more. This retrospective comparison cannot establish independent superiority. The original V4 holdout figure above used its historical faculty coding.
+
+### V7 internal comparison
+
+[The V7 study](docs/architecture.md#v7-internal-evaluation) reused the same 376 submissions and grouped folds. The best V7 family by macro F1 was the probability blend (56.38% accuracy, 56.84% macro F1). The full V7 selection procedure reached 52.13% accuracy and 52.83% macro F1. All valid inputs received a prediction. V7 did not meet the replacement criteria or the 90% performance objectives.
+
+The central application defaults to V5 Ridge with `--research` and V4 otherwise. The [V8 paired study](docs/architecture.md#v8-predictive-feasibility) found no reliable gain from extra survey information or knowledge distillation. Neither V7 nor V8 is registered for inference. Independent validation and deployment approval are outstanding.
+
+The [V9 measurement investigation](docs/architecture.md#v9-reference-measurement) found consistent reference items but limited item-specific alignment with the 20 website answers. V5 made 112 of its 161 errors outside totals where one rating point could change the class. The 90% objective remains open. With future approval, repeat the unchanged six items to measure stability and test whether independently scored unaided recall or rejection of incorrect AI advice adds information before prediction. Use consented linkage and an unseen cohort for comparison with frozen V5. No new measurement or training was introduced.
 
 ### Separate prospective workflow for a linked, reserved cohort
 
@@ -159,7 +167,6 @@ The following procedure applies to a future study with reliable linkage. The ano
 ```
 psychometric-learning-analytics-framework/
 ├── app.py                                # Local development entry point
-├── run_component1_v5_demo.py             # Local Component 1 research demo only
 ├── wsgi.py                               # Production WSGI entry point
 ├── requirements.txt                      # Shared runtime dependencies (scikit-learn==1.7.1)
 ├── pytest.ini                            # Test configuration (testpaths = tests)
@@ -232,69 +239,76 @@ psychometric-learning-analytics-framework/
 
 ## Installation & Environment Setup
 
-### 1. Prerequisites
-- Python 3.11, 3.12, or 3.13 installed
-- Git installed
-- Recommended virtual environment tool: `venv`
+<a id="component-1-pp2-demo"></a>
 
-### 2. Clone & Setup Virtual Environment
-```bash
-# Clone the repository
-git clone https://github.com/itzcheh1ru/psychometric-learning-analytics-framework.git
+### Central research profile and rollback
+
+For the **four-component team demo**, use Git, 64-bit CPython 3.13 and the [pinned PP2 dependencies](component1_streamlit_v4/requirements-pp2.txt). The protected local profile defaults to V5 Ridge. Use this branch while [PR #13](https://github.com/itzcheh1ru/psychometric-learning-analytics-framework/pull/13) is under review.
+
+```sh
+git clone --branch it23426580 --single-branch https://github.com/itzcheh1ru/psychometric-learning-analytics-framework.git
 cd psychometric-learning-analytics-framework
-
-# Create virtual environment
-python3 -m venv .venv
-
-# Activate environment
-# On macOS / Linux:
-source .venv/bin/activate
-# On Windows (cmd.exe):
-.venv\Scripts\activate.bat
-# On Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-
-# Install the shared application dependencies and test runner
-python -m pip install -r requirements.txt pytest
 ```
 
-On native Windows, omit POSIX-only `gunicorn` and use the Flask development server or a Windows-compatible WSGI server. Component 2’s offline R/`lavaan` analysis is separate from Flask startup. The future Component 1 training tools use the numerical packages and Excel reader in `requirements.txt`. Matplotlib supports historical plotting. Archived Streamlit, experiment, and notebook workflows may also require separate packages such as Streamlit, SHAP, Seaborn, CatBoost, LightGBM, XGBoost, and Jupyter tooling.
+Use your authorized **local** V5 directory in place of the example below. It needs two unmodified regular files, `candidate_manifest.json` and `candidate.joblib`. Keep both outside the checkout. The adapter verifies the manifest, feature source and model bytes before deserialization. A missing, linked or mismatched package stops V5 startup. The server needs no participant records, approval documents or training environment.
 
----
+**macOS / Linux**
 
-## Running the Application
-
-### 1. Shared Flask Research Dashboard (Primary Integrated Application)
-The primary delivery vehicle for the research framework is the Flask web application hosting all four components, the cross-component dashboard, and the student self-reflection tool:
-```bash
-python -m flask --app app:create_app run --host 127.0.0.1 --port 5001
-```
-Run this from the repository root with `.venv` activated and open [http://127.0.0.1:5001](http://127.0.0.1:5001). Set `--port` to an available port if 5001 is in use.
-
-### Component 1 PP2 demo
-
-Use a checkout of `it23426580` that contains `run_component1_v5_demo.py` and the complete `anonymous_v5` directory. The [PP2 requirements](component1_streamlit_v4/requirements-pp2.txt) pin the tested direct inference dependencies for Python 3.13.3 without Gunicorn or optional training libraries. For a fresh macOS or Linux setup, run these commands from the repository root.
-
-```bash
+```sh
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r component1_streamlit_v4/requirements-pp2.txt
 python -m pip check
-python -m flask --app app:create_app run --host 127.0.0.1 --port 5001
+export COMPONENT1_V5_PACKAGE="$HOME/Research/V5/run-001"
+export COMPONENT1_V5_TEST_PACKAGE="$COMPONENT1_V5_PACKAGE"
+python app.py --research --port 5001
 ```
 
-The last command starts [V4](http://127.0.0.1:5001/component1/). Leave the three `COMPONENT1_*_PATH` overrides unset. For [V5](http://127.0.0.1:5057/component1/), use a second terminal in the same directory. Set the package path to the private folder on the demonstration computer.
+**Windows PowerShell** (no activation script required)
 
-```bash
-source .venv/bin/activate
-export COMPONENT1_V5_TEST_PACKAGE="$HOME/Desktop/SLIIT Research/8 - PP1/V5 Approved/run-001"
-python -m pytest -q tests/test_component1_v5_demo.py
-python run_component1_v5_demo.py --package "$COMPONENT1_V5_TEST_PACKAGE" --port 5057
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r component1_streamlit_v4/requirements-pp2.txt
+.\.venv\Scripts\python.exe -m pip check
+$env:COMPONENT1_V5_PACKAGE = "$HOME\Research\V5\run-001"
+$env:COMPONENT1_V5_TEST_PACKAGE = $env:COMPONENT1_V5_PACKAGE
+.\.venv\Scripts\python.exe app.py --research --port 5001
 ```
 
-On Windows use `py -3.13 -m venv .venv`, activate with `.venv\Scripts\Activate.ps1` in PowerShell and set the package path using `$env:COMPONENT1_V5_TEST_PACKAGE`. The symlink defense test requires permission to create a directory symlink. Preserve LF line endings for the checksummed feature module.
+Run from the repository root. Leave `FLASK_ENV` unset or set it to `development` in the shell. Leave `COMPONENT1_MODEL_PATH`, `COMPONENT1_CONTINUOUS_MODEL_PATH` and `COMPONENT1_METADATA_PATH` unset for the original V4 files. An explicit `--component1-package` overrides the V5 environment path. Git preserves LF for the verified feature source. Avoid line-ending conversions in editors.
 
-Only `candidate_manifest.json` and `candidate.joblib` from the approved run are needed outside Git. Use unmodified regular files from the private research workspace. The launcher checks the pinned manifest, feature source and model bytes before loading. No participant responses, approval files or training checkpoints are needed to serve the demo. Keep the demo local, use the built-in profiles and leave `FLASK_ENV` unset or set to `development`. Check [V5 status](http://127.0.0.1:5057/api/component1/status) for `research_demo: true` and 44 features. Stop it with Ctrl+C. [V4 status](http://127.0.0.1:5001/api/component1/status) remains at 68 features.
+1. Open the [dashboard](http://127.0.0.1:5001/dashboard) directly on loopback. Keep debug mode, port forwarding and proxies off. The [framework status](http://127.0.0.1:5001/api/framework/status) lists four independent components.
+2. Check [Component 1 status](http://127.0.0.1:5001/api/component1/status) for `research_demo: true`, 44 features and prediction availability. Try the Medium sample in the [assessment](http://127.0.0.1:5001/component1/). Expect Medium Risk, score 2.766, signed SHAP values and three study suggestions.
+3. For **V4 rollback**, stop with Ctrl+C and run `python app.py --research --component1-model v4 --port 5001`. In PowerShell use `.\.venv\Scripts\python.exe` in place of `python`. Verify 68 features. To restore V5, restart with `--research` and no model override. If port 5001 is busy, change the port in the command and links together.
+
+#### What a fresh checkout provides
+
+| Component | Team verification |
+|---|---|
+| 1 · Offloading | The private V5 package enables the protected research profile. Ordinary startup and WSGI keep the tracked V4 model. |
+| 2 · Trust | The protocol and specification are available. The current shared version has no estimated SEM results. Offline R/lavaan analysis is separate. |
+| 3 · Study patterns | With no local diary data the empty state is expected. The charts use Chart.js from `cdn.jsdelivr.net`. Check browser access before presenting. |
+| 4 · Retention | Protocol, previews and simulation metrics are included. Without the optional model files the risk API uses a heuristic and the two recall prediction endpoints return HTTP 503. |
+
+For **Component 4 model inference**, use only the matching trusted files supplied privately by the component owner. Pickles can execute code. The existing service expects these exact names under the Git-ignored `models/*.pkl` paths. Keep the originals outside Git and use local file links or ignored local copies. Never force-add them.
+
+```text
+component4_trained_pipeline.pkl
+brain_only_immediate_recall_model.pkl
+genai_assisted_immediate_recall_model.pkl
+brain_delayed_recall_model.pkl
+genai_delayed_recall_model.pkl
+```
+
+After stopping the app, run `python -m pytest -q tests/test_central_research.py tests/test_component1_v5_demo.py` in the configured shell. The tests distinguish absent Component 4 files from working predictors. A passing preview check alone does not verify all five files are installed. The V5 symlink rejection test requires permission to create a directory symlink on Windows.
+
+## Running the Application
+
+### 1. Standard shared Flask app (V4)
+
+With the same local dependencies, run `python app.py --port 5001` for V4 outside the research profile. Setting the package variable alone does not enable V5. For the local V5 demo use the [team commands above](#component-1-pp2-demo).
+
+The separate `requirements.txt` supports general development, plotting and POSIX WSGI deployment. Historical Streamlit and training workflows have additional dependencies. They are unnecessary for the team demo.
 
 ### 2. Production WSGI Server (Gunicorn)
 After the team approves production configuration, set `FLASK_ENV=production` and supply a securely managed `SECRET_KEY`. Run the dedicated WSGI entry point behind the approved reverse proxy, for example with `gunicorn --bind 127.0.0.1:8000 wsgi:app`.
@@ -336,7 +350,7 @@ Open your browser at: **[http://localhost:8501](http://localhost:8501)**
 - `GET /api/framework/status` — Reports analytical readiness of all four components.
 
 ### Component 1 (Cognitive Offloading)
-- `GET /api/component1/status` reports the active service, version, feature count and readiness. The regular app uses V4 with 68 features. Only the separate local launcher reports V5 with 44 features.
+- `GET /api/component1/status` reports the active service, version, feature count and readiness. The regular app uses V4 with 68 features. The local research profile uses V5 with 44 features unless explicitly rolled back to V4.
 - `POST /api/component1/predict` — Executes model prediction and returns continuous score, risk tier, probabilities, and LinearSHAP attributions.
   - **Request Body:** JSON object containing `user_inputs` dictionary with Likert responses (1–5), GenAI tools, study frequency, and academic discipline.
   - **Sample Request:**
@@ -420,7 +434,7 @@ The test suite covers shared application routes, security headers, Component 1 m
 .venv/bin/python -m pytest tests/test_component4_retention.py -v
 ```
 
-The earlier Phase 5.1 run passed 304 tests. On 31 December 2026, **363 tests passed** with five model-fitting cases deliberately excluded. The 25 V5 demo checks used the verified private package. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium covered all three risk categories on desktop and mobile. Across 376 valid assessments, the Flask API agreed with the offline category for every submission. This measures software parity, separate from predictive accuracy.
+The release check passed **443 tests** in a fresh macOS ARM64 checkout with CPython 3.13.3, the private V5 package and the five optional Component 4 models. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium matched all 33 desktop and mobile reference captures using the cached Chart.js asset, including all three V5 profiles and V4 rollback. In a second macOS checkout with Git CRLF conversion enabled, all 40 central and V5 checks passed. Native Windows execution remains unverified. Earlier offline and website V5 classifications agreed on 376/376 valid inputs at both five and 44 explanation factors. This measures software consistency. See [predictive accuracy](#v5-internal-research-results) separately.
 
 ---
 
