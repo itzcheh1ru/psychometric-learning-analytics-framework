@@ -211,6 +211,73 @@ The [internal estimates](../README.md#v5-internal-research-results) distinguish 
 
 The [anonymous training runner](../component1_streamlit_v4/scripts/anonymous_v5/__main__.py) is separate from Flask inference. Its private research root supplies the Phase 2.1 intake tools, Phase 7 profile and modules, hierarchy code, earlier optimization and explanation dependencies, approved derivatives and separately verified permissions. Reproducing the optional model comparisons also requires their matching offline libraries and, for TabPFN, the verified local weights. These private dependencies are outside the PP2 demo installation.
 
+### V7 internal evaluation
+
+The [offline runner](../component1_streamlit_v4/scripts/anonymous_v7/) revalidates the approved V5 intake and compares it with the bound V6 archive before fitting. The study uses the original 376 anonymous browser-compatible submissions. Groups protect known links, but the survey cannot establish unique participants. The earlier collection concern affects 298 retained rows. Reuse across versions makes this an exploratory internal comparison.
+
+The mean of Q10–Q15 defines Low (≤2.667), Medium (>2.667 to 3.500) and High (>3.500). These six ratings are training outcomes only. The 20 browser answers yield 32 nonredundant main predictors. Within each training partition an optional elastic net screens up to six additional terms representing autonomy, dependence, delegation breadth, trust and verification interactions. All scaling and supervised projections use training rows only.
+
+- **Graded items** estimate 24 cumulative events with partially pooled item slopes and combine the six response distributions under varying dependence.
+- **Latent scores** use partial least squares on the cumulative events, followed by a regularized predictive Student-t distribution conditional on the projection.
+- **Local experts** shrink conditional slopes towards a shared model. A soft gate uses dependence versus autonomy or trust versus verification.
+- **Probability blending** learns nonnegative weights summing to one with a penalty towards equal weights.
+
+Each of the five fixed outer folds contains a separate five-fold grouped search. Two initial configurations per family precede Gaussian-process expected improvement, with a maximum of seven trials and early stopping after three stalled trials once four have run. Calibration, blend weights and the decision rule use inner out-of-fold predictions. Rules include thresholding the score, maximizing class probability and minimizing ordinal cost. The latter two can differ from thresholding a predicted mean. Reference labels never change. Only the outer predictions estimate performance.
+
+#### Matched results
+
+All rows cover 376/376 assessments. Family rows are exploratory comparisons. Selection rows evaluate the complete inner choice among candidates. AUC is macro one-vs-rest. Lower multiclass Brier scores are better.
+
+| Method | Accuracy | Macro precision | Macro recall | Macro F1 | Recall Low / Medium / High | AUC | Brier |
+|---|---:|---:|---:|---:|---|---:|---:|
+| V5 Ridge 44 | 57.18% | 62.30% | 56.92% | 57.55% | 50.37% / 69.47% / 50.91% | 0.7472 | 0.5404 |
+| V5 selection | 53.99% | 54.54% | 54.14% | 54.28% | 56.30% / 48.85% / 57.27% | 0.7191 | 0.5665 |
+| V6 behavioural elastic net | 56.38% | 61.91% | 56.11% | 56.84% | 49.63% / 68.70% / 50.00% | 0.7479 | 0.5388 |
+| V6 selection | 54.26% | 54.84% | 54.30% | 54.52% | 60.74% / 45.80% / 56.36% | 0.7406 | 0.5482 |
+| V7 graded items | 56.38% | 60.65% | 55.76% | 56.46% | 55.56% / 67.18% / 44.55% | 0.7485 | 0.5440 |
+| V7 latent scores | 52.39% | 54.64% | 52.39% | 53.06% | 54.81% / 49.62% / 52.73% | 0.7357 | 0.5505 |
+| V7 local experts | 54.52% | 58.79% | 54.48% | 55.15% | 48.89% / 61.83% / 52.73% | 0.7426 | 0.5472 |
+| V7 probability blend | 56.38% | 60.14% | 55.99% | 56.84% | 56.30% / 62.60% / 49.09% | 0.7448 | 0.5443 |
+| V7 selection | 52.13% | 54.74% | 52.04% | 52.83% | 54.81% / 50.38% / 50.91% | 0.7374 | 0.5506 |
+
+V7 selected the blend in two folds and the latent model in three. V7 selection accuracy was 52.13% (95% interval 47.07–56.91%) and macro F1 was 52.83% (47.91–57.55%). The paired macro F1 difference against V5 Ridge was −4.72 percentage points (−8.31 to −1.21) and against V6 selection was −1.69 points (−5.96 to +2.50). These 5,000 paired bootstrap samples resample submission groups within fixed folds. They condition on the observed predictions and omit refitting and repeated-study uncertainty.
+
+Confusion matrices use reference rows and predicted columns in Low, Medium, High order.
+
+| Model | Actual Low | Actual Medium | Actual High |
+|---|---|---|---|
+| V5 Ridge 44 | 68, 59, 8 | 17, 91, 23 | 3, 51, 56 |
+| V6 selection | 82, 43, 10 | 34, 60, 37 | 10, 38, 62 |
+| V7 probability blend | 76, 52, 7 | 23, 82, 26 | 3, 53, 54 |
+| V7 selection | 74, 53, 8 | 29, 66, 36 | 4, 50, 56 |
+
+The V6 replacement rule required a gain of at least two macro F1 points, a positive lower paired bound, no accuracy loss and no class recall loss over five points. V7 failed all four checks. V5 Ridge remains the local research choice. There is no V7 deployment artifact.
+
+#### Interpretation and limits
+
+The six-item outcome had internal consistency α = 0.865. The [item probes](../component1_streamlit_v4/scripts/anonymous_v7/diagnostics.py) reduced squared error by only 15–28% relative to predicting each training mean. Interaction terms raised score MAE from 0.501 to 0.506. Only 41–45% of the 15 closest training neighbours in the 49-feature view shared the held submission’s class on average across the three classes. V5 accuracy differed by AI usage frequency (64.10% for levels 1–2, 52.27% for levels 3–4). These findings indicate overlap and possible distribution shift. They do not establish a mathematical ceiling.
+
+V7 permutation SHAP explains calibrated High Risk probability in percentage points. Each of the 20 answers moves as a unit and all transformations are recomputed. On 40 held examples with training-only backgrounds, mean absolute contributions were greatest for delegation frequency (6.78), AI usage frequency (5.48) and direct adoption (4.78). Maximum additivity error was below 3 × 10⁻¹⁴ points. Mean rank correlation across repeated explanations was 0.974. The central V5 interface retains exact Linear SHAP in continuous score points. Neither method identifies causal effects.
+
+The 90% objectives remain unmet. With about 300 training rows per outer fold, modest learning-curve gains and previous foundation-model comparisons, this study prioritized new item and conditional mechanisms over larger neural models. It did not extend the approved browser inputs to full-survey teachers. A material information gain would require evidence for a more informative independent measurement or more reliable reference, followed by a prospective evaluation. The study changed neither the instrument nor the labels.
+
+#### Reproduction in the approved private workspace
+
+Use the same offline environment and trusted research source directories as V5. The custodian supplies the original training authorization digest in `V5_AUTH_SHA256` and the separately verified V6 inventory digest in `V6_INVENTORY_SHA256`. The V6 inventory binds the aligned input and held predictions. Never calculate a trusted digest from an untrusted package.
+
+```bash
+.venv/bin/python -B -m component1_streamlit_v4.scripts.anonymous_v7 \
+  --research-root "$RESEARCH_ROOT" --output "$PRIVATE_RUN" \
+  --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
+```
+
+The output must be a new private directory outside Git or the corresponding checkpoint directory. The same command resumes completed folds when the protocol and source hashes match. The original run preserves byte-exact source copies alongside its private checkpoints. The committed modules differ only in terminal blank lines. To resume the archived study with its pinned source, use the command below from the repository root with the same trusted environment. Detailed checkpoints include individual outputs and must remain private.
+
+```bash
+PYTHONPATH=. .venv/bin/python -B "$PRIVATE_RUN/resume.py" \
+  --research-root "$RESEARCH_ROOT" --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
+```
+
 ### Default V4 pathway
 
 #### Target Construction vs. Predictor Preparation Separation

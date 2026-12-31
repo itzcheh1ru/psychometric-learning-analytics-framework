@@ -128,6 +128,12 @@ Use the second row for claims about the selection procedure. The first row is ex
 
 The frozen V4 website model scored 52.93% accuracy on the same 376 inputs. V4 had trained on 295 of those submissions and previously examined 75 more. This retrospective comparison cannot establish independent superiority. The original V4 holdout figure above used its historical faculty coding.
 
+### V7 internal comparison
+
+[The V7 study](docs/architecture.md#v7-internal-evaluation) reused the same 376 submissions and grouped folds. The best V7 family by macro F1 was the probability blend (56.38% accuracy, 56.84% macro F1). The full V7 selection procedure reached 52.13% accuracy and 52.83% macro F1. All valid inputs received a prediction. V7 did not meet the replacement criteria or the 90% performance objectives.
+
+The central application keeps V5 Ridge as the explicit local research option and V4 as the default. No V7 model is registered. Independent validation and deployment approval are outstanding.
+
 ### Separate prospective workflow for a linked, reserved cohort
 
 The following procedure applies to a future study with reliable linkage. The anonymous V5 analysis used the [standalone internal-validation workflow](component1_streamlit_v4/scripts/anonymous_v5/).
@@ -419,7 +425,7 @@ The test suite covers shared application routes, security headers, Component 1 m
 .venv/bin/python -m pytest tests/test_component4_retention.py -v
 ```
 
-The earlier Phase 5.1 run passed 304 tests. On 31 December 2026, **363 tests passed** with five model-fitting cases deliberately excluded. The 25 V5 demo checks used the verified private package. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium covered all three risk categories on desktop and mobile. Across 376 valid assessments, the Flask API agreed with the offline category for every submission. This measures software parity, separate from predictive accuracy.
+On 31 December 2026, **392 tests passed** with the verified V5 package and no deselections. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium matched all 33 before-and-after screenshot pairs at desktop and mobile sizes, including all three V5 risk profiles and V4 rollback. The central API matched offline V5 classifications for 376/376 valid inputs at both five and 44 explanation factors. This verifies software consistency. Predictive accuracy is reported separately above.
 
 ---
 
