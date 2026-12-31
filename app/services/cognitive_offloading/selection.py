@@ -7,10 +7,21 @@ from flask import Flask, abort, current_app, has_app_context, request
 from .model_service import CognitiveOffloadingModelService, model_service
 
 
-def configure_component1(app: Flask, config_name: str | None, version: str,
-                         package: Path | None, test_adapter) -> None:
+def configure_component1(app: Flask, config_name: str | None, version: str | None,
+                         package: Path | None, test_adapter, *, research: bool) -> None:
+    if not isinstance(research, bool):
+        raise ValueError("The research profile requires an explicit boolean.")
+    if version is None:
+        version = "v5" if research else "v4"
     if version not in ("v4", "v5"):
         raise ValueError("Unknown Component 1 model version.")
+    if research or version == "v5":
+        if config_name != "development" or os.environ.get("FLASK_ENV", "development").lower() != "development":
+            raise RuntimeError("The research profile requires explicit local development.")
+        if test_adapter is not None:
+            raise ValueError("Research mode cannot use a test adapter.")
+        app.config.update(RESEARCH_PROFILE=True, DEBUG=False, TRUSTED_HOSTS=["127.0.0.1", "localhost", "[::1]"])
+        app.before_request(_require_local_research)
     if version == "v4":
         if package is not None:
             raise ValueError("V4 does not accept a V5 package.")
@@ -20,15 +31,15 @@ def configure_component1(app: Flask, config_name: str | None, version: str,
             app.extensions["component1_test_service"] = CognitiveOffloadingModelService.for_test_adapter(test_adapter)
         return
 
-    if config_name != "development" or os.environ.get("FLASK_ENV", "development").lower() != "development":
-        raise RuntimeError("Component 1 V5 is restricted to explicit local development.")
-    if test_adapter is not None or package is None:
-        raise ValueError("V5 requires a verified package and cannot use a test adapter.")
-    app.config.update(DEBUG=False, TRUSTED_HOSTS=["127.0.0.1", "localhost", "[::1]"])
+    if research and package is None:
+        directory = os.environ.get("COMPONENT1_V5_PACKAGE")
+        if directory:
+            package = Path(directory)
+    if package is None:
+        raise ValueError("V5 requires --component1-package or, with --research, COMPONENT1_V5_PACKAGE.")
     app.extensions["component1_v5_service"] = CognitiveOffloadingModelService.for_v5_demo(
         Path(package).expanduser()
     )
-    app.before_request(_require_local_research)
 
 
 def _require_local_research():

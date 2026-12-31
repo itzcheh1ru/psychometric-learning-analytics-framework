@@ -95,6 +95,59 @@ def test_central_startup_and_rollback(package, monkeypatch):
         assert integrated["components"][0]["stage"] == status["stage"] == stage
 
 
+def test_research_cli_defaults_to_verified_v5_and_keeps_rollback_local(package, monkeypatch, tmp_path):
+    monkeypatch.delenv("FLASK_ENV", raising=False)
+    monkeypatch.setenv("COMPONENT1_V5_PACKAGE", str(package))
+    launched = []
+    monkeypatch.setattr(Flask, "run", lambda self, **kw: launched.append((self, kw)))
+    script = str(Path(__file__).resolve().parents[1] / "app.py")
+    for flags, width in (([], 44), (["--component1-model", "v4"], 68),
+                         (["--component1-package", str(package)], 44)):
+        if flags:
+            # Rollback ignores unusable package settings. An explicit package takes priority.
+            monkeypatch.setenv("COMPONENT1_V5_PACKAGE", str(tmp_path / "missing"))
+        monkeypatch.setattr(sys, "argv", [script, "--research", *flags])
+        runpy.run_path(script, run_name="__main__")
+        app, options = launched[-1]
+        assert app.config["RESEARCH_PROFILE"] and options["host"] == "127.0.0.1"
+        assert not any(options[k] for k in ("debug", "use_reloader", "use_debugger"))
+        client = app.test_client()
+        assert client.get("/api/component1/status").json["features_count"] == width
+        assert client.get("/dashboard", headers={"Forwarded": "proxy"}).status_code == 403
+        assert client.get("/dashboard", environ_overrides={"REMOTE_ADDR": "192.0.2.1"}).status_code == 403
+        assert client.get("/dashboard", base_url="http://example.org").status_code == 400
+
+
+def test_research_never_activates_implicitly_or_silently_falls_back(monkeypatch, tmp_path):
+    monkeypatch.setenv("COMPONENT1_V5_PACKAGE", str(tmp_path / "missing"))
+    monkeypatch.setenv("FLASK_ENV", "development")
+    for config in (None, "development", "production"):
+        app = create_app(config)
+        assert not app.config.get("RESEARCH_PROFILE")
+        assert app.test_client().get("/api/component1/status").json["features_count"] == 68
+    with pytest.raises(ValueError, match="directory"):
+        create_app("development", research=True)
+    monkeypatch.delenv("COMPONENT1_V5_PACKAGE")
+    with pytest.raises(ValueError, match="COMPONENT1_V5_PACKAGE"):
+        create_app("development", research=True)
+    with pytest.raises(ValueError, match="boolean"):
+        create_app("development", research="false")
+    with pytest.raises(ValueError, match="test adapter"):
+        create_app("development", research=True, component1_model="v4", component1_test_adapter=object())
+    rollback = create_app("development", research=True, component1_model="v4")
+    assert not rollback.debug and rollback.test_client().get("/api/component1/status").json["features_count"] == 68
+
+
+@pytest.mark.parametrize("choice", [None, "v4", "v5"])
+def test_research_profile_rejects_nonlocal_configuration_for_every_version(monkeypatch, choice):
+    for config in (None, "production", "testing", "staging"):
+        with pytest.raises(RuntimeError, match="local development"):
+            create_app(config, research=True, component1_model=choice)
+    monkeypatch.setenv("FLASK_ENV", "production")
+    with pytest.raises(RuntimeError, match="local development"):
+        create_app("development", research=True, component1_model=choice)
+
+
 def test_untrusted_checksums_do_not_enable_deserialization(tmp_path, monkeypatch):
     monkeypatch.setattr(v5_adapter.joblib, "load", lambda *_: pytest.fail("Unverified pickle"))
     (tmp_path / "candidate_manifest.json").write_text("{}")

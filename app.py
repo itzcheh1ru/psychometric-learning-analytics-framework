@@ -18,16 +18,22 @@ from app import create_app
 def main():
     parser = argparse.ArgumentParser(description="Run the four-component research framework locally.")
     parser.add_argument("--port", type=int, default=5000)
-    parser.add_argument("--component1-model", choices=("v4", "v5"), default="v4")
-    parser.add_argument("--component1-package", type=Path, help="Verified private V5 package directory")
+    parser.add_argument("--research", action="store_true",
+                        help="Local research profile with verified V5 by default, no debugger or proxy")
+    parser.add_argument("--component1-model", choices=("v4", "v5"),
+                        help="Override the profile default (v5 in research, v4 otherwise)")
+    parser.add_argument("--component1-package", type=Path,
+                        help="Verified V5 package directory, overrides COMPONENT1_V5_PACKAGE in research")
     args = parser.parse_args()
-    if (args.component1_model == "v5") != (args.component1_package is not None):
-        parser.error("Use --component1-model v5 and --component1-package together.")
-    server = create_app(
-        os.environ.get("FLASK_ENV", "development").lower(),
-        component1_model=args.component1_model,
-        component1_package=args.component1_package,
-    )
+    try:
+        server = create_app(
+            os.environ.get("FLASK_ENV", "development").lower(),
+            research=args.research,
+            component1_model=args.component1_model,
+            component1_package=args.component1_package,
+        )
+    except (ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
     server.run(host="127.0.0.1", port=args.port, debug=server.debug,
                use_reloader=server.debug, use_debugger=server.debug)
 

@@ -14,7 +14,7 @@ from app.config import CONFIG_MAP, DevelopmentConfig
 
 
 def create_app(
-    config_name: str | None = None, *, component1_model: str = "v4",
+    config_name: str | None = None, *, research: bool = False, component1_model: str | None = None,
     component1_package: Path | None = None, component1_test_adapter=None,
 ) -> Flask:
     """
@@ -22,7 +22,8 @@ def create_app(
 
     Args:
         config_name: Optional configuration name ('development', 'testing', 'production').
-        component1_model: V4 by default. V5 requires explicit local development.
+        research: Opt into the loopback-only local research profile (explicit development only).
+        component1_model: Defaults to V5 in research and V4 otherwise.
         component1_package: Private verified package, required only for V5.
         component1_test_adapter: Explicit local predictor for an isolated testing app.
 
@@ -37,7 +38,8 @@ def create_app(
     app.config.from_object(config_class)
     from app.services.cognitive_offloading.selection import configure_component1
 
-    configure_component1(app, config_name, component1_model, component1_package, component1_test_adapter)
+    configure_component1(app, config_name, component1_model, component1_package,
+                         component1_test_adapter, research=research)
 
     # ------------------------------------------------------------------ #
     # Register blueprints                                                  #
