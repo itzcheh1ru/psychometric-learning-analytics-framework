@@ -243,10 +243,10 @@ psychometric-learning-analytics-framework/
 
 ### Central research profile and rollback
 
-For the **four-component team demo**, use Git, 64-bit CPython 3.13 and the [pinned PP2 dependencies](component1_streamlit_v4/requirements-pp2.txt). The protected local profile defaults to V5 Ridge. Use this branch while [PR #13](https://github.com/itzcheh1ru/psychometric-learning-analytics-framework/pull/13) is under review.
+For the **four-component team demo**, use Git, 64-bit CPython 3.13 and the [pinned PP2 dependencies](component1_streamlit_v4/requirements-pp2.txt). The protected local profile defaults to V5 Ridge. This integration branch builds on [PR #13](https://github.com/itzcheh1ru/psychometric-learning-analytics-framework/pull/13). It retains the existing central UI while the component owners review their separate revisions.
 
 ```sh
-git clone --branch it23426580 --single-branch https://github.com/itzcheh1ru/psychometric-learning-analytics-framework.git
+git clone --branch codex/group-integration-j26-ds-310 --single-branch https://github.com/itzcheh1ru/psychometric-learning-analytics-framework.git
 cd psychometric-learning-analytics-framework
 ```
 
@@ -290,7 +290,9 @@ Run from the repository root. Leave `FLASK_ENV` unset or set it to `development`
 | 3 · Study patterns | With no local diary data the empty state is expected. The charts use Chart.js from `cdn.jsdelivr.net`. Check browser access before presenting. |
 | 4 · Retention | Protocol, previews and simulation metrics are included. Without the optional model files the risk API uses a heuristic and the two recall prediction endpoints return HTTP 503. |
 
-For **Component 4 model inference**, use only the matching trusted files supplied privately by the component owner. Pickles can execute code. The existing service expects these exact names under the Git-ignored `models/*.pkl` paths. Keep the originals outside Git and use local file links or ignored local copies. Never force-add them.
+#### Verified team resources
+
+For the group demonstration, obtain the trusted central Component 4 package and its **SHA-256 manifest digest through a separate trusted channel**. Pickles can execute code. Never trust a digest supplied only by an unverified download. Keep the package outside the checkout. It contains `team-resources.json` and these files.
 
 ```text
 component4_trained_pipeline.pkl
@@ -300,7 +302,33 @@ brain_delayed_recall_model.pkl
 genai_delayed_recall_model.pkl
 ```
 
-After stopping the app, run `python -m pytest -q tests/test_central_research.py tests/test_component1_v5_demo.py` in the configured shell. The tests distinguish absent Component 4 files from working predictors. A passing preview check alone does not verify all five files are installed. The V5 symlink rejection test requires permission to create a directory symlink on Windows.
+After setting the V5 variables above, stop the server and use the following commands with your local paths. The digest file contains only the trusted 64-character digest.
+
+```sh
+export J26_TEST_RESOURCES="$HOME/Research/Central research resources"
+export J26_RESEARCH_MANIFEST_SHA256="$(cat "$HOME/Research/Central research resources.sha256")"
+python -m pytest -q tests/test_research_resources.py tests/test_central_research.py tests/test_component1_v5_demo.py
+python app.py --research --research-resources "$J26_TEST_RESOURCES" --port 5001
+```
+
+```powershell
+$env:J26_TEST_RESOURCES = "$HOME\Research\Central research resources"
+$env:J26_RESEARCH_MANIFEST_SHA256 = (Get-Content -Raw "$HOME\Research\Central research resources.sha256").Trim()
+.\.venv\Scripts\python.exe -m pytest -q tests/test_research_resources.py tests/test_central_research.py tests/test_component1_v5_demo.py
+.\.venv\Scripts\python.exe app.py --research --research-resources "$env:J26_TEST_RESOURCES" --port 5001
+```
+
+Add `--component1-model v4` to the same startup command to retain the private package during rollback. Without `--research-resources`, the legacy local paths and preview behavior remain in effect. Use a clean checkout for the checks. The Windows V5 symlink rejection test needs directory symlink permission.
+
+The [loader](app/research_resources.py) checks the private manifest and every file before deserialization. A mismatched model or changed central feature schema or metrics stops startup. The manifest has three fields.
+
+| Field | Required content |
+|---|---|
+| `scope` | `J26-DS-310/local-research-v1` |
+| `component4` | Map each filename in `MODELS` and `METADATA` to its SHA-256 digest. The six JSON files come from the central checkout. Retain the matching simulated model version. |
+| `component3` | Use `null` until a consent-filtered, de-identified weekly export has documented approval. This disables implicit access to other local diary data. |
+
+For an authorized weekly export only, the data steward supplies `component3_weekly_features.csv` with exactly the coded fields in `WEEKLY_COLUMNS` and optionally `other_prompt_purposes`. The steward supplies a new trusted manifest with `component3.sha256`, `component3.scope` set to `consented_deidentified_weekly_aggregates`, and a genuine `component3.approval_reference`. Integrity checks cannot establish consent. Keep raw surveys, identity keys and correspondence outside this package. The weekly file supports aggregate charts only. The central branch has no approved SEM result or longitudinal forecast package.
 
 ## Running the Application
 
@@ -434,7 +462,7 @@ The test suite covers shared application routes, security headers, Component 1 m
 .venv/bin/python -m pytest tests/test_component4_retention.py -v
 ```
 
-The release check passed **443 tests** in a fresh macOS ARM64 checkout with CPython 3.13.3, the private V5 package and the five optional Component 4 models. Without `COMPONENT1_V5_TEST_PACKAGE`, package-dependent checks skip. Chromium matched all 33 desktop and mobile reference captures using the cached Chart.js asset, including all three V5 profiles and V4 rollback. In a second macOS checkout with Git CRLF conversion enabled, all 40 central and V5 checks passed. Native Windows execution remains unverified. Earlier offline and website V5 classifications agreed on 376/376 valid inputs at both five and 44 explanation factors. This measures software consistency. See [predictive accuracy](#v5-internal-research-results) separately.
+The group branch passed **454 tests** on macOS ARM64 with Python 3.13.3 in a clean source snapshot using the private V5 and central Component 4 packages. Without `COMPONENT1_V5_TEST_PACKAGE` or `J26_TEST_RESOURCES`, their respective private checks skip. The resource tests used software examples for weekly data. All 33 desktop and mobile Chromium screenshots matched the pre-integration captures using the cached Chart.js asset. Native Windows execution remains unverified. Earlier offline and website V5 classifications agreed on 376/376 valid inputs at both five and 44 explanation factors. This measures software consistency. See [predictive accuracy](#v5-internal-research-results) separately.
 
 ---
 

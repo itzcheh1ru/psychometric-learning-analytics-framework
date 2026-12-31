@@ -16,6 +16,7 @@ from app.config import CONFIG_MAP, DevelopmentConfig
 def create_app(
     config_name: str | None = None, *, research: bool = False, component1_model: str | None = None,
     component1_package: Path | None = None, component1_test_adapter=None,
+    research_resources: Path | None = None,
 ) -> Flask:
     """
     Create and configure the Flask application instance.
@@ -26,6 +27,7 @@ def create_app(
         component1_model: Defaults to V5 in research and V4 otherwise.
         component1_package: Private verified package, required only for V5.
         component1_test_adapter: Explicit local predictor for an isolated testing app.
+        research_resources: Optional external, integrity-checked local resource bundle.
 
     Returns:
         Flask: Configured application instance.
@@ -40,6 +42,14 @@ def create_app(
 
     configure_component1(app, config_name, component1_model, component1_package,
                          component1_test_adapter, research=research)
+    if research_resources is not None:
+        if not research:
+            raise ValueError("Private team resources require --research.")
+        from app.research_resources import load_resources
+
+        app.extensions["research_resources"] = load_resources(
+            research_resources, os.environ.get("J26_RESEARCH_MANIFEST_SHA256", "")
+        )
 
     # ------------------------------------------------------------------ #
     # Register blueprints                                                  #

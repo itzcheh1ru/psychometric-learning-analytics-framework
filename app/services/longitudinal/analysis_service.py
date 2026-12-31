@@ -1,6 +1,8 @@
 from pathlib import Path
 import pandas as pd
 
+from app.research_resources import active_resources
+
 
 BASE_DIR = Path(__file__).resolve().parents[3]
 
@@ -31,6 +33,10 @@ class LongitudinalAnalysisService:
     # ---------------------------------------------------------
 
     def get_dataset(self):
+
+        resources = active_resources()
+        if resources is not None:
+            return resources.weekly.copy()
 
         if not self.data_file.exists():
             return pd.DataFrame()
