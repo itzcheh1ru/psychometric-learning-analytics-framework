@@ -78,11 +78,12 @@ def validate_input():
             "errors": result.errors,
         }), 400
 
+    readiness = active_model_service().get_status()
     return jsonify({
         "status":         "valid",
         "message":        "Prototype input validated successfully.",
-        "model_ready":    active_model_service().is_model_available(),
-        "research_stage": "model_integrated",
+        "model_ready":    readiness["prediction_available"],
+        "research_stage": readiness["stage"],
         "validated_input": result.sanitized,
     }), 200
 

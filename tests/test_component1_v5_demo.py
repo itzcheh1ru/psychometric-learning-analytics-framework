@@ -199,8 +199,32 @@ def test_no_default_or_production_switch(demo, answers):
     assert demo.test_client().get("/api/component1/status").json["features_count"] == 44
 
 
-def test_demo_is_local_only(demo, answers):
-    client = demo.test_client()
+@pytest.fixture(params=["v4", "v5"], ids=["rollback", "research-default"])
+def research_client(request, monkeypatch):
+    monkeypatch.setenv("FLASK_ENV", "development")
+    if request.param == "v4":
+        return create_app("development", research=True, component1_model="v4").test_client()
+    package = request.getfixturevalue("package")
+    return create_app("development", research=True, component1_package=package).test_client()
+
+
+def test_legacy_validator_reports_active_research_stage(research_client):
+    status = research_client.get("/api/component1/status").get_json()
+    response = research_client.post("/api/component1/validate-input", json={
+        "participant_reference": "TEST-RELEASE",
+        "genai_usage_frequency": "Very Frequently",
+        "weekly_genai_usage": "Less than 1 hour",
+        "academic_purpose": "Other academic use",
+        "verification_frequency": "Always",
+        "independent_learning": "Very Low",
+    })
+    assert response.status_code == 200
+    assert response.json["research_stage"] == status["stage"]
+    assert response.json["model_ready"] == status["prediction_available"]
+
+
+def test_demo_is_local_only(research_client, answers):
+    client = research_client
     assert client.get("/component1/", base_url="http://example.org").status_code == 400
     assert client.get("/component1/", environ_overrides={"REMOTE_ADDR": "192.0.2.21"}).status_code == 403
     assert client.post(API, json=answers, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
