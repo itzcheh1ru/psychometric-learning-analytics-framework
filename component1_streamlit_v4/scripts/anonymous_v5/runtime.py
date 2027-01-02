@@ -42,6 +42,7 @@ class Runtime:
     sources: dict
     weights: Path | None
     weights_sha256: str | None
+    archive_replay: bool = False
 
 
 def load_runtime(research_root, weights=None, weights_sha256=None):

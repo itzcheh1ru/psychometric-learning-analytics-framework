@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from sklearn.impute import SimpleImputer
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 
 from .features import FEATURE_NAMES, build_features
@@ -30,16 +31,36 @@ class ProbabilityPipeline(Pipeline):
 
 def schedule(rt, labels, groups, seed, maximum=5):
     """Use the largest supported count up to the prespecified limit. No seed search."""
-    if (len(labels) != len(groups) or set(labels) != {0, 1, 2}
+    labels, groups = np.asarray(labels), np.asarray(groups)
+    if (labels.ndim != 1 or groups.shape != labels.shape or set(labels) != {0, 1, 2}
             or len(np.unique(groups)) < 2):
         raise ValueError("Need all three classes and separate validation groups.")
     limit = min(maximum, *(len(set(groups[labels == k])) for k in range(3)))
     if limit < 2:
         raise ValueError("Each risk class must occur in at least two distinct groups.")
-    # The shared helper reduces k only for class support. Phase 7 checks coverage
-    # and group disjointness for the resulting, explicitly recorded schedule.
-    count = len(rt.search.models.base.group_splits(labels, groups, limit, seed))
-    return rt.search._schedule(labels, groups, count, seed)
+    if rt.archive_replay:
+        # The saved V6–V9 arrays require the original positions, including their imbalance.
+        count = len(rt.search.models.base.group_splits(labels, groups, limit, seed))
+        return rt.search._schedule(labels, groups, count, seed)
+
+    # sklearn 1.7.1 shuffles class histograms independently of the group index
+    # in StratifiedGroupKFold. Randomize group codes instead, before counting.
+    unique, inverse = np.unique(groups, return_inverse=True)
+    codes = np.random.default_rng(seed).permutation(len(unique))[inverse]
+    for count in range(limit, 1, -1):
+        if len(unique) == len(groups):
+            splitter = StratifiedKFold(count, shuffle=True, random_state=seed)
+            pairs = list(splitter.split(labels, labels))
+        else:
+            splitter = StratifiedGroupKFold(count, shuffle=False)
+            pairs = list(splitter.split(labels, labels, codes))
+        if not all(set(labels[a]) == set(labels[b]) == {0, 1, 2} for a, b in pairs):
+            continue
+        if (not np.array_equal(np.sort(np.concatenate([b for _, b in pairs])), np.arange(len(labels)))
+                or any(np.intersect1d(groups[a], groups[b]).size for a, b in pairs)):
+            raise ValueError("Invalid grouped validation coverage.")
+        return pairs
+    raise ValueError("Insufficient class support for grouped cross-validation.")
 
 
 @dataclass

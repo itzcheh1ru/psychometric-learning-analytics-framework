@@ -1,5 +1,6 @@
 """Run the bounded V7 comparison in the existing approved local workspace."""
 import argparse
+from dataclasses import replace
 import hashlib
 import io
 import json
@@ -48,7 +49,9 @@ def _approved(root, auth_sha, inventory_sha):
         v / "training_authorization.json", auth_sha, pp1 / "Phase 2 - Private Preparation")
     data, previous = _archive(pp1 / "V6 Targeted Evaluation", inventory_sha)
     frame = features.build_features(b, 49)
-    rt = runtime.load_runtime(root)
+    # Validate the exact held positions in the archived studies. Future training
+    # uses the corrected splitter and never inherits this local replay setting.
+    rt = replace(runtime.load_runtime(root), archive_replay=True)
     if (len(b) != 376 or len(s) != len(b) or tuple(data["names"]) != features.FEATURE_NAMES
             or not np.array_equal(frame.to_numpy(), data["X"])
             or not np.array_equal(s, data["scores"]) or not np.array_equal(g, data["groups"])

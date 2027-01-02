@@ -79,6 +79,18 @@ def _explain(rt, entry, train, held, seed):
             "within_model_reference_stability": rt.package.attribution_stability(phi, repeat, base, other)}
 
 
+def confidence_metrics(y, hard, probabilities):
+    """Use the same eight bins for the displayed decision and the probability mode."""
+    mode = probabilities.argmax(axis=1)
+    result = {"decisions_different_from_mode": int((hard != mode).sum())}
+    for name, decision in (("assigned", hard), ("top", mode)):
+        confidence = probabilities[np.arange(len(y)), decision]
+        gap = confidence - (decision == y)
+        bins = np.minimum((8 * confidence).astype(int), 7)
+        result[name + "_ece_8"] = float(np.abs(np.bincount(bins, weights=gap)).sum() / len(y))
+    return result
+
+
 def _metrics(rt, records, y, scores):
     positions = np.concatenate([r[0] for r in records])
     if not np.array_equal(np.sort(positions), np.arange(len(y))):
@@ -92,6 +104,7 @@ def _metrics(rt, records, y, scores):
     # The Phase 3 reporting helper expects a second probability stream. V5
     # retains only evaluated probabilities and makes no uncalibrated claim.
     metrics.pop("uncalibrated_log_loss")
+    metrics.update(confidence_metrics(y, hard, probs))
     per_fold = [rt.search.models.macro_f1(y[idx], cls) for idx, cls, _, _ in records]
     metrics.update(coverage=1., n=len(y), medium_risk_recall=metrics["per_class_recall"][1],
                    outer_macro_f1=per_fold, outer_macro_f1_sd=float(np.std(per_fold, ddof=1)))
@@ -120,6 +133,8 @@ def _plans(rt, y, groups):
 
 def nested_validation(rt, browser, scores, groups):
     """Return aggregate internal results and an inactive refit chosen by inner folds."""
+    if rt.archive_replay:
+        raise ValueError("Historical schedules are restricted to archive replay.")
     x = build_features(browser, 49).reset_index(drop=True)
     scores, groups = np.asarray(scores, float), np.asarray(groups)
     if (scores.shape != (len(x),) or groups.shape != scores.shape
@@ -163,6 +178,7 @@ def nested_validation(rt, browser, scores, groups):
     if any(len(rows) != len(folds) for rows in results.values()):
         raise ValueError("Every candidate must use the same outer folds.")
     report = {"method": "submission_level_internal_cv", "independent_validation": False,
+              "split_policy": "stratified_singletons_or_seeded_group_codes_v2",
               "participant_identity_verified": False, "seed": SEED, "outer_folds": len(folds),
               "max_inner_folds": 5, "groups": int(len(np.unique(groups))), "folds": folds,
               "skipped": skipped, "refit_selection": refit,
