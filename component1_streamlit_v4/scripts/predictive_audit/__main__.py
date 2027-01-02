@@ -68,8 +68,9 @@ def run(root, folder, auth_sha, inventory_sha):
     def cached(key, execute):
         return _checkpoint(folder / f"{key}.json", signature + "/" + str(key), execute)
 
-    check = cached("website", lambda: verification.website(
-        package / "run-001", browser, data["X"][:, :44]))
+    # Only reuse statistical fits. Reopen the pinned model and exercise the
+    # current Flask routes even when every outer prediction is already saved.
+    check = verification.website(package / "run-001", browser, data["X"][:, :44])
     summary = dict(protocol=signature, website=check, projection=projection,
                    historical=verification.historical(data), paired=margin.paired(data, plans, cached))
     _save(folder / "summary.json", _json(summary))
