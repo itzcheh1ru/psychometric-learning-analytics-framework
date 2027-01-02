@@ -123,9 +123,10 @@ def _plans(rt, y, groups):
     # If even one nested meta-training set cannot support grouped OOF predictions,
     # omit the blend from every comparison, never omit individual observations.
     for tr, _, inner in plans:
-        for a, _ in inner:
+        # Blending runs on inner training rows and the whole outer/refit partition.
+        for rows in [tr, *(tr[a] for a, _ in inner)]:
             try:
-                schedule(rt, y[tr[a]], groups[tr[a]], SEED + 9000, maximum=3)
+                schedule(rt, y[rows], groups[rows], SEED + 9000, maximum=3)
             except ValueError:
                 return plans, False
     return plans, True

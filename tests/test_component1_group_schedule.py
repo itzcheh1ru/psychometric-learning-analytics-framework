@@ -36,6 +36,27 @@ def test_repeated_groups_stay_intact_and_deterministic():
         assert np.bincount(labels[held]).tolist() == [5, 5, 5]
 
 
+def test_repeated_class_specific_groups_keep_their_histograms():
+    labels = np.repeat([0, 1, 2], 30)
+    groups = np.repeat(np.arange(45), 2)
+    folds = models.schedule(FRESH, labels, groups, 123)
+    assert len(folds) == 5
+    for train, held in folds:
+        assert np.bincount(labels[held]).tolist() == [6, 6, 6]
+        assert not np.intersect1d(groups[train], groups[held]).size
+
+
+def test_blend_checks_entire_outer_partition(monkeypatch):
+    def controlled(rt, y, groups, seed, maximum=5):
+        if maximum == 3 and len(y) == 60:
+            raise ValueError("Cannot blend across the full outer partition.")
+        return models.schedule(rt, y, groups, seed, maximum)
+
+    monkeypatch.setattr(validation, "schedule", controlled)
+    _, blend = validation._plans(FRESH, np.tile(np.arange(3), 25), np.arange(75))
+    assert not blend
+
+
 def test_replay_is_explicit_and_cannot_launch_v5_training():
     past = SimpleNamespace(archive_replay=True)
     with pytest.raises(ValueError, match="archive replay"):
