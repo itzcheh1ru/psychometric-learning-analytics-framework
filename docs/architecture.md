@@ -360,6 +360,37 @@ The same trusted authorization environment as V8 is required. Use a dedicated pr
   --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
 ```
 
+### Component 1 predictive audit
+
+**Decision.** Keep the V5 research model and V4 rollback. The 57.18% historical accuracy describes the 44-feature Ridge family selected after comparing results. Its five training partitions used α of 64, 12, 64, 64 and 64. The packaged full-data refit uses 64. The complete inner model selection procedure achieved 53.99%. The repeated use of this cohort limits both estimates to exploratory internal evidence.
+
+**Inputs and outcome.** The approved intake verified the source mapping, consent, exclusions, anonymous grouping and derivatives. Four of 380 retained submissions lacked a representable browser selection. All 376 valid browser assessments were included, with no missing predictor values. An independent reconstruction from the full projection matched the ordered 44 features, including one of five faculties, ordinal codes, checkbox indicators, counts and composites. Extra survey-only options affected 37 tool counts and 21 task counts across 49 rows. The browser counts only visible selections. Q10–Q15 enter only their unweighted mean. Low includes 2.667 and Medium includes 3.500.
+
+The centered 41, 44 and 49 columns have ranks 34, 34 and 39. Adding three normalized means changes Ridge regularization without adding independent observations. Correlated columns can share SHAP credit. Numerical agreement cannot establish equivalent interpretation. For example, Forms Q30 and Q33 ask about accuracy and appropriate support. Website items 19 and 20 add trust without verification and preference over personal reasoning. This limits transfer to the website but cannot explain errors within the Forms sample.
+
+**Validation correction.** In the archived scikit-learn 1.7.1 splitter, shuffled class counts could become detached from group indices. The original five held folds had 19, 23, 20, 18 and 30 High cases. No submission group crossed folds. For new runs, unique submission groups use seeded stratified folds. Repeated groups receive shuffled codes before unshuffled grouped stratification. Every partition used by the optional blend must support its own grouped splits. Historical analysis explicitly replays the archived schedule. Use the original source revision for historical source-bound checkpoints.
+
+**Why one additional test.** V5 predicted 201 Medium cases against 131 observed. The held score SD was 0.547 versus 0.817 observed, and 150 of 161 errors were adjacent. Only three residuals exceeded 2.5 scaled median absolute deviations from the median, accounting for 7.35% of squared error. These findings favored testing both boundaries over downweighting outliers. V6–V8 already tested interactions, conditional spread, latent scores, blending and extra survey predictors. V9 found limited item-specific alignment.
+
+**Paired sensitivity study.** Each new held fold had 22 High cases. Across identical five outer and five inner folds, both arms standardized the same 44 columns on training rows. Both compared α of 64, 12 and 150 by inner mean macro F1, High recall and lower RMSE, in that order. Gaussian probability spreads came from inner held residuals. The challenger added 32 training-only Nyström RBF terms and squared hinge penalties around both fixed cutoffs to Ridge score loss. Its margin was half the distance between cutoffs. This tests the combined change. The different folds and search budget preclude attributing the change from historical V5 to stratification alone.
+
+| New schedule, 376/376 covered | Accuracy | Macro precision | Macro recall | Macro F1 | Recall Low / Medium / High | AUC | Brier |
+|---|---:|---:|---:|---:|---|---:|---:|
+| Ridge | 56.65% | 60.91% | 56.56% | 57.15% | 49.63% / 66.41% / 53.64% | 0.7581 | 0.5347 |
+| Kernel ordinal margin | 52.93% | 59.11% | 52.28% | 52.95% | 48.89% / 67.94% / 40.00% | 0.7458 | 0.5454 |
+
+The challenger rescued 11 predictions and lost 25. Accuracy changed by −3.72 percentage points (95% interval −6.91 to −0.80) and macro F1 by −4.20 points (−7.43 to −1.15). The Medium recall difference of +1.53 points was inconclusive (−3.70 to +6.56). Intervals use 5,000 paired group resamples within fixed folds and exclude refitting uncertainty. All four replacement checks failed. No replacement was packaged.
+
+**Calibration and Flask.** For 40 historical held predictions the threshold class differed from the probability mode. Eight-bin expected calibration error was 0.0356 for assigned-class confidence and 0.0494 for modal confidence. Future evaluations report both. The website already uses assigned-class confidence. The pinned V5 refit matched the central Flask API on 376 decisions and 16,544 named linear SHAP values. Maximum raw score reconstruction error was below 10⁻¹⁵. This validates implementation only. Contributions explain the unrounded score relative to the training mean and do not imply causal effects.
+
+**Reproduction.** Use the private V9 authorization environment, pinned V5 package and a new owner-only output folder outside Git. The recorded experiment used commit `81ef464`. The current launcher rechecks Flask on each resume. It rejects changed protocol hashes. The five fold checkpoints include private predictions.
+
+```bash
+.venv/bin/python -B -m component1_streamlit_v4.scripts.predictive_audit \
+  --research-root "$RESEARCH_ROOT" --output "$PRIVATE_AUDIT_RUN" \
+  --v6-inventory-sha256 "$V6_INVENTORY_SHA256"
+```
+
 ### Default V4 pathway
 
 #### Target Construction vs. Predictor Preparation Separation

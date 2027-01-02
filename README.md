@@ -136,6 +136,8 @@ The central application defaults to V5 Ridge with `--research` and V4 otherwise.
 
 The [V9 measurement investigation](docs/architecture.md#v9-reference-measurement) found consistent reference items but limited item-specific alignment with the 20 website answers. V5 made 112 of its 161 errors outside totals where one rating point could change the class. The 90% objective remains open. With future approval, repeat the unchanged six items to measure stability and test whether independently scored unaided recall or rejection of incorrect AI advice adds information before prediction. Use consented linkage and an unseen cohort for comparison with frozen V5. No new measurement or training was introduced.
 
+The [Component 1 predictive audit](docs/architecture.md#component-1-predictive-audit) verified all 376 V5 decisions and 16,544 signed contributions against the central API. On newly balanced folds, Ridge reached 56.65% accuracy and a kernel ordinal model reached 52.93%. The original V5 evidence and the application remain unchanged.
+
 ### Separate prospective workflow for a linked, reserved cohort
 
 The following procedure applies to a future study with reliable linkage. The anonymous V5 analysis used the [standalone internal-validation workflow](component1_streamlit_v4/scripts/anonymous_v5/).
