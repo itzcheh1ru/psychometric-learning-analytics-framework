@@ -37,7 +37,8 @@ def _intervals(array):
     return dict(zip(METRICS, np.percentile(array, [2.5, 97.5], axis=0).T.tolist()))
 
 
-def compare(y, groups, folds, predictions, draws=5000):
+def compare(y, groups, folds, predictions, draws=5000,
+            references=("v5_ridge", "v5_selection", "v6_selection")):
     weights = _weights(groups, folds, draws)
     results, boot = {}, {}
     for family, data in predictions.items():
@@ -69,19 +70,23 @@ def compare(y, groups, folds, predictions, draws=5000):
             brier=float(np.mean(np.sum((prob - np.eye(3)[y]) ** 2, axis=1))),
             top_class_ece=float(ece), outer_f1=np.asarray(per_fold).tolist(),
             interval95=_intervals(boot[family]))
-    references = ("v5_ridge", "v5_selection", "v6_selection")
     for family, row in results.items():
         row["paired95"] = {k: _intervals(boot[family] - boot[k]) for k in references}
     return results
 
 
-def retention(results):
-    """Carry forward the V6 replacement rule. An internal win never approves deployment."""
-    v7, ref = results["v7_selection"], results["v5_ridge"]
-    checks = {
-        "gain_2pp": v7["macro_f1"] - ref["macro_f1"] >= .02,
-        "paired_lower_positive": v7["paired95"]["v5_ridge"]["macro_f1"][0] > 0,
-        "accuracy_no_lower": v7["accuracy"] >= ref["accuracy"],
-        "class_guard": all(v7[k] >= ref[k] - .05 for k in METRICS[-3:]),
+def replacement_checks(results, challenger, reference):
+    """Apply the same V6 replacement rule to paired comparisons."""
+    candidate, ref = results[challenger], results[reference]
+    return {
+        "gain_2pp": candidate["macro_f1"] - ref["macro_f1"] >= .02,
+        "paired_lower_positive": candidate["paired95"][reference]["macro_f1"][0] > 0,
+        "accuracy_no_lower": candidate["accuracy"] >= ref["accuracy"],
+        "class_guard": all(candidate[k] >= ref[k] - .05 for k in METRICS[-3:]),
     }
+
+
+def retention(results):
+    """An internal win never approves deployment."""
+    checks = replacement_checks(results, "v7_selection", "v5_ridge")
     return dict(checks=checks, retain_v7=all(checks.values()), deployment_approved=False)
