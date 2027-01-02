@@ -302,7 +302,12 @@ brain_delayed_recall_model.pkl
 genai_delayed_recall_model.pkl
 ```
 
-After stopping the app, run `python -m pytest -q tests/test_central_research.py tests/test_component1_v5_demo.py` in the configured shell. The tests distinguish absent Component 4 files from working predictors. A passing preview check alone does not verify all five files are installed. The V5 symlink rejection test requires permission to create a directory symlink on Windows.
+After stopping the app, keep the test package variable set and run the release checks with the same virtual environment.
+
+- macOS / Linux — `.venv/bin/python -m pytest -q tests/test_central_research.py tests/test_component1_v5_demo.py`
+- Windows PowerShell — `.\.venv\Scripts\python.exe -m pytest -q tests/test_central_research.py tests/test_component1_v5_demo.py`
+
+The tests check that Component 1 reports the active model stage consistently and enforces local access in both profiles. They also distinguish absent Component 4 files from working predictors. A passing preview check alone does not verify all five files are installed. The V5 symlink rejection test requires permission to create a directory symlink on Windows.
 
 ## Running the Application
 
